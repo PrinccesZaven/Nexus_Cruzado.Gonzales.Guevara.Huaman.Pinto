@@ -1,0 +1,63 @@
+{# Panel del administrador: cifras del negocio, tablero del taller, stock por reponer y últimas ventas. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>{{ saludo }}</h1>
+    <p class="cabecera__texto">{{ hoy }}. Así está la tienda y el taller.</p>
+  </div>
+  <div class="cabecera__acciones">
+    <a class="boton boton--fantasma" href="{{ url_for('web.servicio_nuevo') }}">{{ m.icono("llave") }}Recibir equipo</a>
+    <a class="boton boton--primario" href="{{ url_for('web.venta') }}">{{ m.icono("carrito") }}Nueva venta</a>
+  </div>
+</header>
+
+<section class="cifras" aria-label="Resumen del negocio">
+  <div class="cifra"><p class="cifra__valor">{{ r.ingresos|soles }}</p><p class="cifra__nombre">Ingresos por ventas</p></div>
+  <div class="cifra"><p class="cifra__valor">{{ r.ganancia_bruta|soles }}</p><p class="cifra__nombre">Ganancia bruta</p></div>
+  <div class="cifra"><p class="cifra__valor">{{ r.ventas_registradas }}</p><p class="cifra__nombre">Ventas registradas</p></div>
+  <div class="cifra"><p class="cifra__valor">{{ r.ordenes_servicio_abiertas }}</p><p class="cifra__nombre">Equipos por reparar</p></div>
+</section>
+
+<section class="seccion" aria-labelledby="titulo-taller">
+  <div class="seccion__cabeza">
+    <h2 id="titulo-taller">Equipos en el taller</h2>
+    <a class="enlace" href="{{ url_for('web.servicio') }}">Gestionar trabajos</a>
+  </div>
+  {% include "_tablero.html" %}
+</section>
+
+<div class="dos-columnas">
+  <section class="panel" aria-labelledby="titulo-stock">
+    <div class="seccion__cabeza"><h2 id="titulo-stock">Por reponer</h2><a class="enlace" href="{{ url_for('web.catalogo') }}">Ver catálogo</a></div>
+    {% if r.stock_bajo %}
+    <ul class="lista">
+      {% for nombre, stock in r.stock_bajo %}
+      <li><span>{{ nombre }}</span><span class="stock {{ 'stock--agotado' if stock == 0 else 'stock--bajo' }}">{{ "Agotado" if stock == 0 else stock ~ " u." }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="vacio">Todos los productos tienen stock suficiente.</p>{% endif %}
+    {% if r.mas_vendidos %}
+    <h3 class="subtitulo">Lo más vendido</h3>
+    <ol class="lista lista--numerada">
+      {% for nombre, unidades in r.mas_vendidos %}<li><span>{{ nombre }}</span><span class="tenue">{{ unidades }} u.</span></li>{% endfor %}
+    </ol>
+    {% endif %}
+  </section>
+  <section class="panel" aria-labelledby="titulo-ventas">
+    <div class="seccion__cabeza"><h2 id="titulo-ventas">Últimas ventas</h2><a class="enlace" href="{{ url_for('web.historial') }}">Ver historial</a></div>
+    {% if ultimas %}
+    <table class="tabla tabla--compacta">
+      <thead><tr><th scope="col">N°</th><th scope="col">Cliente</th><th scope="col">Fecha</th><th scope="col" class="num">Total</th></tr></thead>
+      <tbody>
+        {% for v in ultimas %}
+        <tr><td><a class="enlace" href="{{ url_for('web.venta_boleta', vid=v.id) }}">{{ v.id }}</a></td><td>{{ v.cliente }}</td><td class="tenue">{{ v.fecha|fecha }}</td><td class="num">{{ v.total_centimos|soles }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="vacio">Aún no hay ventas. La primera aparecerá aquí con su boleta.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

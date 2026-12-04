@@ -1,0 +1,51 @@
+{# Contenido de «Contacto y tiendas»: datos de modelo/empresa.py, los mismos que publica nexusdigitalsrl.com. Se usa con sesión y sin sesión. #}
+{% import "_macros.html" as m with context %}
+<header class="cabecera">
+  <div>
+    <h1>Contacto y tiendas</h1>
+    <p class="cabecera__texto">{{ empresa.razon_social }} · {{ empresa.eslogan }}: {{ empresa.lema|lower }} en {{ empresa.ciudad }}.</p>
+  </div>
+  <div class="cabecera__acciones">
+    <a class="boton boton--whatsapp" href="{{ empresa.enlace_whatsapp }}" target="_blank" rel="noopener noreferrer">{{ m.icono("whatsapp") }}Escribir por WhatsApp</a>
+  </div>
+</header>
+<div class="contacto">
+  <section class="panel contacto__bloque">
+    <h2>Tiendas</h2>
+    <ul class="contacto__tiendas">
+      {% for direccion in empresa.tiendas %}<li>{{ m.icono("ubicacion") }}<span>{{ direccion }}</span></li>{% endfor %}
+    </ul>
+    <h3>Horario de atención</h3>
+    <dl class="contacto__horario">
+      {% for dias, horas in empresa.horario %}<div><dt>{{ dias }}</dt><dd>{{ horas }}</dd></div>{% endfor %}
+    </dl>
+  </section>
+  <section class="panel contacto__bloque">
+    <h2>Escríbanos o llámenos</h2>
+    <dl class="contacto__datos">
+      <div><dt>Teléfonos</dt><dd>{% for t in empresa.telefonos %}<a class="enlace" href="tel:+51{{ t|replace(' ', '') }}">{{ t }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</dd></div>
+      <div><dt>WhatsApp</dt><dd><a class="enlace" href="{{ empresa.enlace_whatsapp }}" target="_blank" rel="noopener noreferrer">{{ empresa.whatsapp }}</a></dd></div>
+      <div><dt>Correo</dt><dd><a class="enlace" href="mailto:{{ empresa.correo }}">{{ empresa.correo }}</a></dd></div>
+      <div><dt>Tienda web</dt><dd>{{ m.externo(empresa.sitio_web, empresa.dominio) }}</dd></div>
+    </dl>
+    <h3>Redes</h3>
+    <ul class="contacto__enlaces">
+      {% for red, url in empresa.redes %}<li>{{ m.externo(url, red) }}</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="panel contacto__bloque">
+    <h2>Servicios</h2>
+    <ul class="contacto__lista">{% for s in empresa.servicios %}<li>{{ s }}</li>{% endfor %}</ul>
+    <h3>Pagos</h3>
+    <p>En la tienda web se paga con Yape o Plin. En este sistema el pago en línea es simulado, con fines académicos.</p>
+  </section>
+  <section class="panel contacto__bloque">
+    <h2>Recojo y envíos</h2>
+    <p>Recojo sin costo en cualquiera de las dos tiendas:</p>
+    <ol class="contacto__lista contacto__lista--numerada">{% for r in empresa.requisitos_recojo %}<li>{{ r }}</li>{% endfor %}</ol>
+    <p>Envíos a todo el Perú con {{ empresa.agencias_envio|join(", ") }}. El envío lo paga el cliente, salvo promociones.</p>
+    <ul class="contacto__enlaces">
+      {% for nombre, url in empresa.politicas %}<li>{{ m.externo(url, nombre) }}</li>{% endfor %}
+    </ul>
+  </section>
+</div>

@@ -1,0 +1,114 @@
+{# Macros reutilizables (componentes de la vista). Se importan con: import "_macros.html" as m with context. #}
+
+{% macro csrf_campo() %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% endmacro %}
+
+{# Logo de la empresa: la imagen oficial si está en estaticos/img (logo_nexus.png, .webp, .jpg o .svg), si no, el ícono de respaldo. #}
+{% macro logo(clase="marca__logo") %}{% if empresa.logo %}<img class="{{ clase }} logo-oficial" src="{{ url_for('static', filename='img/' ~ empresa.logo) }}" alt="{{ empresa.nombre }}">{% else %}<svg class="{{ clase }}" aria-hidden="true"><use href="#i-logo"></use></svg>{% endif %}{% endmacro %}
+
+{# Enlace que abre una página externa de la empresa en otra pestaña. #}
+{% macro externo(url, texto, clase="enlace") %}<a class="{{ clase }}" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ texto }}{{ icono("externo") }}</a>{% endmacro %}
+
+{# Navegación entre páginas de una lista (15 elementos por página). Conserva los filtros de la dirección. #}
+{% macro paginador(pag, ruta, filtros={}, nombre="elementos") %}
+{% if pag.total %}
+<nav class="paginador" aria-label="Páginas de {{ nombre }}">
+  <p class="paginador__resumen">{{ pag.desde }} a {{ pag.hasta }} de {{ pag.total }} {{ nombre }}{% if pag.paginas > 1 %} · página {{ pag.pagina }} de {{ pag.paginas }}{% endif %}</p>
+  {% if pag.paginas > 1 %}
+  <ul class="paginador__paginas">
+    <li>{% if pag.pagina > 1 %}<a class="paginador__paso" href="{{ url_for(ruta, pagina=pag.pagina - 1, **filtros) }}" rel="prev">Anterior</a>{% else %}<span class="paginador__paso" aria-disabled="true">Anterior</span>{% endif %}</li>
+    {% for n in pag.numeros %}<li>{% if n is none %}<span class="paginador__salto">…</span>{% elif n == pag.pagina %}<span class="paginador__numero" aria-current="page">{{ n }}</span>{% else %}<a class="paginador__numero" href="{{ url_for(ruta, pagina=n, **filtros) }}">{{ n }}</a>{% endif %}</li>{% endfor %}
+    <li>{% if pag.pagina < pag.paginas %}<a class="paginador__paso" href="{{ url_for(ruta, pagina=pag.pagina + 1, **filtros) }}" rel="next">Siguiente</a>{% else %}<span class="paginador__paso" aria-disabled="true">Siguiente</span>{% endif %}</li>
+  </ul>
+  {% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+
+{% macro icono(nombre) %}<svg class="icono" aria-hidden="true"><use href="#i-{{ nombre }}"></use></svg>{% endmacro %}
+
+{% macro estado(e) %}<span class="estado estado--{{ e|lower }}">{{ e|estado }}</span>{% endmacro %}
+
+{# Campo de contraseña con botón para mostrar u ocultar lo que se escribe. #}
+{% macro clave(id, etiqueta, nombre, ayuda="", autocompletar="new-password") %}
+<div class="campo">
+  <label for="{{ id }}">{{ etiqueta }}</label>
+  <div class="clave">
+    <input id="{{ id }}" name="{{ nombre }}" type="password" maxlength="{{ ajustes.CLAVE_LONGITUD[1] }}" autocomplete="{{ autocompletar }}" required>
+    <button type="button" class="clave__ver" data-ver-clave="{{ id }}" aria-pressed="false">Mostrar</button>
+  </div>
+  {% if ayuda %}<p class="ayuda">{{ ayuda }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro ayuda_clave() %}De {{ ajustes.CLAVE_LONGITUD[0] }} a {{ ajustes.CLAVE_LONGITUD[1] }} caracteres, con minúsculas, mayúsculas y números.{% endmacro %}
+
+{# Etiqueta amarilla de reparación de un equipo del taller. Con "call" se le agregan botones. #}
+{% macro etiqueta(o) %}
+<article class="etiqueta{% if not o.tecnico %} etiqueta--libre{% endif %}" aria-labelledby="trabajo-{{ o.id }}">
+  <div class="etiqueta__talon">
+    <span class="etiqueta__n">N°</span>
+    <span class="etiqueta__numero" id="trabajo-{{ o.id }}">{{ o.id }}</span>
+  </div>
+  <div class="etiqueta__cuerpo">
+    <h3 class="etiqueta__equipo">{{ o.equipo }}</h3>
+    <p class="etiqueta__falla">{{ o.falla_reportada }}</p>
+    <dl class="etiqueta__datos">
+      <div class="etiqueta__cliente"><dt>Cliente</dt><dd>{{ o.cliente }}{% if o.telefono_cliente %} <span class="tenue">{{ o.telefono_cliente }}</span>{% endif %}</dd></div>
+      <div class="etiqueta__tecnico"><dt>Técnico</dt><dd>{{ o.tecnico or "Sin asignar" }}</dd></div>
+      <div><dt>Ingresó</dt><dd>{{ o.fecha_ingreso|fecha_corta }}</dd></div>
+      {% if o.costo_estimado_centimos %}<div><dt>Estimado</dt><dd>{{ o.costo_estimado_centimos|soles }}</dd></div>{% endif %}
+    </dl>
+    {% if o.trabajo_realizado %}<p class="etiqueta__hecho"><strong>Se hizo:</strong> {{ o.trabajo_realizado }}</p>{% endif %}
+    {% if caller %}<div class="etiqueta__acciones">{{ caller() }}</div>{% endif %}
+  </div>
+</article>
+{% endmacro %}
+
+{# Línea de tiempo de un equipo. Macro recursiva: dibuja la primera etapa y se llama a sí misma con el resto. #}
+{% macro linea_tiempo(etapas) %}
+{% if etapas %}
+{% set e = etapas[0] %}
+<li class="etapa etapa--{{ e.situacion }}"{% if e.situacion == "actual" %} aria-current="step"{% endif %}><span class="etapa__punto" aria-hidden="true"></span><span class="etapa__texto">{{ e.texto }}</span></li>
+{{ linea_tiempo(etapas[1:]) }}
+{% endif %}
+{% endmacro %}
+
+{# Selector DNI o RUC con su número. Lo usan el acceso de clientes, el registro y los formularios del personal. #}
+{# Texto del máximo de ceros de un campo numérico (config.MAX_CEROS), por ejemplo "máximo 1 cero". #}
+{% macro ceros(clave) %}{% set n = ajustes.MAX_CEROS[clave] %}máximo {{ n }} {{ "cero" if n == 1 else "ceros" }}{% endmacro %}
+
+{# Rango de montos en soles (céntimos de config), por ejemplo "S/ 1.00 a S/ 50,000.00". #}
+{% macro rango_soles(rango) %}S/ {{ "{:,.2f}".format(rango[0] / 100) }} a S/ {{ "{:,.2f}".format(rango[1] / 100) }}{% endmacro %}
+
+{% macro documento(ayuda="") %}
+<div class="segmentado" role="radiogroup" aria-label="Tipo de documento">
+  <label><input type="radio" name="tipo" value="DNI" {% if previo.tipo != 'RUC' %}checked{% endif %}><span>DNI, persona</span></label>
+  <label><input type="radio" name="tipo" value="RUC" {% if previo.tipo == 'RUC' %}checked{% endif %}><span>RUC, empresa</span></label>
+</div>
+<div class="campo">
+  <label for="numero">Número de documento</label>
+  <input id="numero" name="numero" inputmode="numeric" pattern="[0-9]{8}|[0-9]{11}" maxlength="11" autocomplete="off" value="{{ previo.numero }}" required>
+  <p class="ayuda" id="cliente-estado" aria-live="polite">{{ ayuda or "DNI de 8 dígitos (" ~ ceros("DNI") ~ ") o RUC de 11 dígitos (" ~ ceros("RUC") ~ ")." }}</p>
+</div>
+{% endmacro %}
+
+{% macro campo_cliente() %}
+<fieldset class="grupo">
+  <legend>Cliente</legend>
+  {{ documento("Si el cliente ya compró antes, sus datos se completan solos.") }}
+  <div id="cliente-nuevo" class="fila">
+    <div class="campo">
+      <label for="nombre" data-dni="Nombre completo" data-ruc="Razón social">Nombre completo</label>
+      <input id="nombre" name="nombre" maxlength="{{ ajustes.NOMBRE_PERSONA_LONGITUD[1] }}" data-max-dni="{{ ajustes.NOMBRE_PERSONA_LONGITUD[1] }}" data-max-ruc="{{ ajustes.RAZON_SOCIAL_LONGITUD[1] }}" value="{{ previo.nombre }}">
+    </div>
+    <div class="campo">
+      <label for="telefono">Celular <span class="tenue">(opcional)</span></label>
+      <input id="telefono" name="telefono" inputmode="tel" pattern="9[0-9]{8}" maxlength="9" value="{{ previo.telefono }}">
+      <p class="ayuda">9 dígitos, empieza con 9, {{ ceros("celular") }}.</p>
+    </div>
+  </div>
+</fieldset>
+{% endmacro %}
+
+{# Reglas propias de un campo (tabla REGLAS del modelo), plegadas bajo el campo para no estorbar. #}
+{% macro reglas_campo(campo) %}{% set r = regla(campo) %}{% if r %}<details class="reglas-campo"><summary>Reglas de «{{ r[1] }}»</summary><ul>{% for x in r[3] %}<li>{{ x }}</li>{% endfor %}</ul><p class="tenue">Se acepta: {{ r[4] }} · Se rechaza: {{ r[5] }}</p></details>{% endif %}{% endmacro %}

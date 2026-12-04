@@ -1,0 +1,13 @@
+{# Página «Contacto y tiendas». Con sesión se muestra dentro del menú; sin sesión, con una barra simple para volver al inicio de sesión. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Contacto y tiendas{% endblock %}
+{% block clase %}{% if not sesion %}pagina-publica{% endif %}{% endblock %}
+{% block contenido %}{% include "_contacto.html" %}{% endblock %}
+{% block publico %}
+<div class="barra-publica">
+  <a class="marca marca--oscura" href="{{ url_for('web.entrar') }}">{{ m.logo() }}<span><strong>{{ empresa.nombre }}</strong><small>{{ empresa.eslogan }}</small></span></a>
+  <a class="boton boton--primario boton--chico" href="{{ url_for('web.entrar') }}">Iniciar sesión</a>
+</div>
+<main class="contenido contenido--publico" id="contenido">{% include "_contacto.html" %}</main>
+{% endblock %}

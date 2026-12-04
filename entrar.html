@@ -1,0 +1,52 @@
+{# Inicio de sesión con dos pestañas: personal de la tienda (usuario) y clientes (DNI o RUC). #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block clase %}pagina-entrar{% endblock %}
+{% block publico %}
+<main class="entrar">
+  <section class="entrar__marca" aria-label="{{ empresa.nombre }}">
+    {{ m.logo("entrar__logo") }}
+    <div class="etiqueta etiqueta--grande" aria-hidden="true">
+      <div class="etiqueta__talon"><span class="etiqueta__n">N°</span><span class="etiqueta__numero">1</span></div>
+      <div class="etiqueta__cuerpo">
+        <p class="etiqueta__equipo">{{ empresa.nombre }}</p>
+        <p class="etiqueta__falla">{{ empresa.eslogan }}. {{ empresa.lema }}.</p>
+        <dl class="etiqueta__datos"><div><dt>Tienda</dt><dd>{{ empresa.tiendas[0] }}</dd></div><div><dt>Teléfono</dt><dd>{{ empresa.telefonos[0] }}</dd></div></dl>
+      </div>
+    </div>
+    <p class="entrar__lema">Inventario, ventas y equipos en reparación, en un solo lugar. Si es cliente, aquí compra, ve sus boletas y el avance de sus equipos.</p>
+    <p class="entrar__enlaces"><a class="enlace" href="{{ url_for('web.contacto') }}">Contacto, tiendas y horario</a> · {{ m.externo(empresa.sitio_web, empresa.dominio) }}</p>
+  </section>
+  <section class="entrar__formulario">
+    <div class="tarjeta-entrar">
+      <h1>Iniciar sesión</h1>
+      <nav class="pestanas pestanas--entrar" aria-label="Tipo de acceso">
+        <a href="{{ url_for('web.entrar') }}" {% if como != 'cliente' %}aria-current="page"{% endif %}>Personal de la tienda</a>
+        <a href="{{ url_for('web.entrar', como='cliente') }}" {% if como == 'cliente' %}aria-current="page"{% endif %}>Soy cliente</a>
+      </nav>
+      {% include "_mensajes.html" %}
+      {% if como == 'cliente' %}
+      <form method="post" action="{{ url_for('web.entrar_cliente') }}" class="formulario-entrar" novalidate>
+        {{ m.csrf_campo() }}
+        {{ m.documento() }}
+        {{ m.clave("clave", "Contraseña", "clave", autocompletar="current-password") }}
+        <button class="boton boton--primario boton--ancho" type="submit">Entrar a mi cuenta</button>
+        <p class="ayuda">¿Aún no tiene cuenta? <a class="enlace" href="{{ url_for('web.registro') }}">Crear mi cuenta de cliente</a></p>
+      </form>
+      {% else %}
+      <form method="post" action="{{ url_for('web.entrar') }}" class="formulario-entrar" novalidate>
+        {{ m.csrf_campo() }}
+        <div class="campo">
+          <label for="usuario">Usuario</label>
+          <input id="usuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="{{ ajustes.USUARIO_LONGITUD[1] }}" value="{{ usuario }}" required autofocus>
+        </div>
+        {{ m.clave("clave", "Contraseña", "clave", autocompletar="current-password") }}
+        <button class="boton boton--primario boton--ancho" type="submit">Entrar</button>
+        <p class="ayuda">¿Olvidó su contraseña? Pídale una nueva al administrador.</p>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+</main>
+{% endblock %}

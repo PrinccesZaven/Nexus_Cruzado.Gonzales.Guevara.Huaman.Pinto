@@ -1,0 +1,41 @@
+{# Registro de clientes: crea la cuenta para ver compras y equipos. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Crear cuenta de cliente{% endblock %}
+{% block clase %}pagina-entrar{% endblock %}
+{% block publico %}
+<main class="entrar entrar--registro">
+  <section class="entrar__marca">
+    <svg class="entrar__logo" aria-hidden="true"><use href="#i-logo"></use></svg>
+    <h2 class="entrar__titulo">Su cuenta en {{ empresa.nombre }}</h2>
+    <ul class="entrar__beneficios">
+      <li>Vea en qué etapa está la reparación de su equipo.</li>
+      <li>Revise y descargue las boletas de sus compras.</li>
+      <li>Consulte precios y disponibilidad de la tienda.</li>
+    </ul>
+    <p class="entrar__lema">Si ya compró en la tienda, escriba el mismo celular que dejó al comprar: así confirmamos que es usted.</p>
+  </section>
+  <section class="entrar__formulario">
+    <form method="post" class="tarjeta-entrar formulario-entrar" data-registro novalidate>
+      <h1>Crear mi cuenta</h1>
+      {% include "_mensajes.html" %}
+      {{ m.csrf_campo() }}
+      {{ m.documento() }}
+      <div class="campo">
+        <label for="nombre" data-dni="Nombre completo" data-ruc="Razón social">Nombre completo</label>
+        <input id="nombre" name="nombre" maxlength="{{ ajustes.NOMBRE_PERSONA_LONGITUD[1] }}" data-max-dni="{{ ajustes.NOMBRE_PERSONA_LONGITUD[1] }}" data-max-ruc="{{ ajustes.RAZON_SOCIAL_LONGITUD[1] }}" autocomplete="name" value="{{ previo.nombre }}" required>
+        <p class="ayuda">Persona: nombre y apellido, de {{ ajustes.NOMBRE_PERSONA_LONGITUD[0] }} a {{ ajustes.NOMBRE_PERSONA_LONGITUD[1] }} caracteres. Empresa: razón social de {{ ajustes.RAZON_SOCIAL_LONGITUD[0] }} a {{ ajustes.RAZON_SOCIAL_LONGITUD[1] }}. Los espacios cuentan.</p>
+      </div>
+      <div class="campo">
+        <label for="telefono">Celular</label>
+        <input id="telefono" name="telefono" inputmode="tel" pattern="9[0-9]{8}" maxlength="9" autocomplete="tel" value="{{ previo.telefono }}" required>
+        <p class="ayuda">9 dígitos, empieza con 9, {{ m.ceros("celular") }}.</p>
+      </div>
+      {{ m.clave("clave", "Contraseña", "clave", m.ayuda_clave() ~ " No puede contener su documento.") }}
+      {{ m.clave("clave2", "Repita la contraseña", "clave2") }}
+      <button class="boton boton--primario boton--ancho" type="submit">Crear mi cuenta</button>
+      <p class="ayuda">¿Ya tiene cuenta? <a class="enlace" href="{{ url_for('web.entrar', como='cliente') }}">Iniciar sesión</a></p>
+    </form>
+  </section>
+</main>
+{% endblock %}
