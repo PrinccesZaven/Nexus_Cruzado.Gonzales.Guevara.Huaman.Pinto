@@ -1,0 +1,81 @@
+{# Punto de venta: productos, carrito, descuentos e IGV. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Venta a {{ cliente.nombre }}{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Venta a {{ cliente.nombre }}</h1>
+    <p class="cabecera__texto">{{ cliente.tipo_documento }} {{ cliente.numero_documento }}{% if cliente.telefono %}, celular {{ cliente.telefono }}{% endif %}</p>
+  </div>
+  <div class="cabecera__acciones">
+    <form method="post" action="{{ url_for('web.venta_anular') }}" data-confirmar="¿Anular esta venta? Se vaciará el carrito y no se descontará stock." data-boton="Anular venta">
+      {{ m.csrf_campo() }}<button class="boton boton--peligro" type="submit">Anular venta</button>
+    </form>
+  </div>
+</header>
+<div class="caja-registradora">
+  <section class="panel panel--sin-relleno" aria-labelledby="titulo-productos">
+    <form method="get" class="filtros" role="search">
+      <h2 id="titulo-productos" class="oculto">Productos</h2>
+      <div class="buscador">{{ m.icono("buscar") }}<label class="oculto" for="q">Buscar producto</label><input id="q" name="q" type="search" placeholder="Buscar por nombre, marca o modelo" maxlength="{{ ajustes.BUSQUEDA_LONGITUD[1] }}" value="{{ texto }}"></div>
+      <button class="boton boton--chico" type="submit">Buscar</button>
+    </form>
+    <ul class="productos" id="lista-productos">
+      {% for p in pag.elementos %}
+      {% set disponible = p.stock - carrito.get(p.id, 0) %}
+      <li class="productos__item">
+        <div>
+          <p class="producto">{{ p.nombre }}</p>
+          <p class="tenue producto__categoria">{{ p.marca or "Sin marca" }} · {{ p.categoria }}{% if disponible > 0 %}, {{ disponible }} disponibles{% endif %}</p>
+        </div>
+        <p class="productos__precio">{{ p.precio_centimos|soles }}</p>
+        {% if disponible > 0 %}
+        <form method="post" action="{{ url_for('web.venta_agregar') }}" class="agregar">
+          {{ m.csrf_campo() }}<input type="hidden" name="producto" value="{{ p.id }}">
+          <label class="oculto" for="cant-{{ p.id }}">Cantidad de {{ p.nombre }}</label>
+          <input id="cant-{{ p.id }}" name="cantidad" type="number" min="1" max="{{ [disponible, 999]|min }}" maxlength="3" value="1" inputmode="numeric">
+          <button class="boton boton--chico" type="submit">Agregar</button>
+        </form>
+        {% else %}
+        <span class="stock {{ 'stock--agotado' if p.stock == 0 else 'stock--bajo' }}">{{ "Agotado" if p.stock == 0 else "Todo en el carrito" }}</span>
+        {% endif %}
+      </li>
+      {% else %}
+      <li class="vacio">Ningún producto coincide{% if texto %} con «{{ texto }}»{% endif %}.</li>
+      {% endfor %}
+    </ul>
+    {{ m.paginador(pag, "web.venta", {"q": texto or None}, "productos") }}
+  </section>
+
+  <aside class="panel carrito" id="carrito" aria-labelledby="titulo-carrito">
+    <h2 id="titulo-carrito">Carrito</h2>
+    {% if lineas %}
+    <ul class="carrito__lineas">
+      {% for l in lineas %}
+      <li>
+        <div><p>{{ l.nombre }}</p><p class="tenue">{{ l.cantidad }} × {{ l.precio_unitario|soles }}</p></div>
+        <p class="num">{{ l.subtotal|soles }}</p>
+        <form method="post" action="{{ url_for('web.venta_quitar') }}">{{ m.csrf_campo() }}<input type="hidden" name="producto" value="{{ l.producto_id }}"><button class="quitar" type="submit" aria-label="Quitar {{ l.nombre }}">Quitar</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+    <dl class="totales">
+      <div><dt>Subtotal</dt><dd>{{ t.subtotal|soles }}</dd></div>
+      {% if t.descuento %}<div class="totales__descuento"><dt>Descuento {{ (t.porcentaje_descuento * 100)|int }} %</dt><dd>−{{ t.descuento|soles }}</dd></div>{% endif %}
+      <div class="totales__total"><dt>Total</dt><dd>{{ t.total|soles }}</dd></div>
+      <div class="totales__igv"><dt>IGV incluido (18 %)</dt><dd>{{ t.igv|soles }}</dd></div>
+    </dl>
+    {% if t.descuento_limitado %}<p class="ayuda">El descuento se limitó para no vender por debajo del costo.</p>{% endif %}
+    {% if falta %}<p class="pista">Faltan {{ falta[0]|soles }} para un descuento del {{ (falta[1] * 100)|int }} %.</p>{% endif %}
+    <form method="post" action="{{ url_for('web.venta_confirmar') }}" data-confirmar="¿Confirmar la venta a {{ cliente.nombre }} por {{ t.total|soles }}?" data-boton="Confirmar venta">
+      {{ m.csrf_campo() }}<button class="boton boton--primario boton--ancho" type="submit">Confirmar venta</button>
+    </form>
+    {% elif carrito %}
+    <p class="vacio">Revise el carrito: hay productos con problemas de precio o stock.</p>
+    {% else %}
+    <p class="vacio">Agregue productos desde la lista. Desde S/ 5,000.00 la venta tiene 7 % de descuento, y desde S/ 10,000.00, 12 %.</p>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{# Inicio del portal del cliente: resumen, equipos en el taller con su línea de tiempo y últimas compras. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Mi cuenta{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Hola, {{ sesion.nombre.split()[0] }}</h1>
+    <p class="cabecera__texto">Aquí ve el avance de sus equipos en el taller y las boletas de sus compras.</p>
+  </div>
+  <div class="cabecera__acciones"><a class="boton boton--primario" href="{{ url_for('web.tienda') }}">{{ m.icono("caja") }}Ver la tienda</a></div>
+</header>
+
+<section class="cifras cifras--tres" aria-label="Resumen de mi cuenta">
+  <div class="cifra"><p class="cifra__valor">{{ r.compras }}</p><p class="cifra__nombre">Compras realizadas</p></div>
+  <div class="cifra"><p class="cifra__valor">{{ r.total|soles }}</p><p class="cifra__nombre">Total comprado</p></div>
+  <div class="cifra"><p class="cifra__valor">{{ r.equipos_en_taller }}</p><p class="cifra__nombre">Equipos en el taller</p></div>
+</section>
+
+<section class="seccion" aria-labelledby="titulo-equipos">
+  <div class="seccion__cabeza"><h2 id="titulo-equipos">Mis equipos en el taller</h2><a class="enlace" href="{{ url_for('web.mis_equipos') }}">Ver todos</a></div>
+  {% if equipos %}
+  <div class="seguimientos">
+    {% for e in equipos %}{% include "_seguimiento.html" %}{% endfor %}
+  </div>
+  {% else %}<p class="vacio vacio--grande">No tiene equipos en reparación. Cuando deje uno en la tienda, verá aquí cada etapa.</p>{% endif %}
+</section>
+
+<section class="seccion" aria-labelledby="titulo-compras">
+  <div class="seccion__cabeza"><h2 id="titulo-compras">Últimas compras</h2><a class="enlace" href="{{ url_for('web.mis_compras') }}">Ver todas</a></div>
+  {% include "_tabla_compras.html" %}
+</section>
+{% endblock %}

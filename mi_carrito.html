@@ -1,0 +1,39 @@
+{# Carrito del cliente: productos elegidos en la tienda, descuento, IGV y botón para pagar. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Mi carrito{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Mi carrito</h1><p class="cabecera__texto">Revise su pedido antes de pagar. Los precios incluyen IGV.</p></div>
+  <div class="cabecera__acciones"><a class="boton boton--fantasma" href="{{ url_for('web.tienda') }}">Seguir comprando</a></div>
+</header>
+{% if lineas %}
+<div class="caja-registradora">
+  <section class="panel panel--sin-relleno tabla-envoltura" aria-label="Productos del carrito">
+    <table class="tabla">
+      <thead><tr><th scope="col">Producto</th><th scope="col" class="num">Cantidad</th><th scope="col" class="num">Precio</th><th scope="col" class="num">Importe</th><th scope="col"><span class="oculto">Quitar</span></th></tr></thead>
+      <tbody>
+        {% for l in lineas %}
+        <tr>
+          <td><span class="producto">{{ l.nombre }}</span></td>
+          <td class="num">{{ l.cantidad }}</td>
+          <td class="num">{{ l.precio_unitario|soles }}</td>
+          <td class="num"><strong>{{ l.subtotal|soles }}</strong></td>
+          <td><form method="post" action="{{ url_for('web.mi_carrito_quitar') }}">{{ m.csrf_campo() }}<input type="hidden" name="producto" value="{{ l.producto_id }}"><button class="quitar" type="submit" aria-label="Quitar {{ l.nombre }}">Quitar</button></form></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <aside class="panel carrito" aria-label="Total">
+    <h2>Resumen</h2>
+    {% include "_totales.html" %}
+    {% if falta %}<p class="pista">Faltan {{ falta[0]|soles }} para un descuento del {{ (falta[1] * 100)|int }} %.</p>{% endif %}
+    <a class="boton boton--primario boton--ancho" href="{{ url_for('web.mi_carrito_pagar') }}">{{ m.icono("tarjeta-pago") }}Ir a pagar</a>
+    <form method="post" action="{{ url_for('web.mi_carrito_vaciar') }}" data-confirmar="¿Vaciar el carrito?" data-boton="Vaciar">{{ m.csrf_campo() }}<button class="boton boton--fantasma boton--ancho" type="submit">Vaciar carrito</button></form>
+  </aside>
+</div>
+{% else %}
+<p class="vacio vacio--grande">Su carrito está vacío. <a class="enlace" href="{{ url_for('web.tienda') }}">Ir a la tienda</a></p>
+{% endif %}
+{% endblock %}

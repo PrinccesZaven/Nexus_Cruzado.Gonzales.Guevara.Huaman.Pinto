@@ -1,0 +1,62 @@
+{# Boleta de venta imprimible (para el administrador o para el cliente dueño de la compra). #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Recibo N° {{ b.venta_id }}{% endblock %}
+{% block contenido %}
+<header class="cabecera no-imprimir">
+  <div><h1>Boleta de venta N° {{ "%06d"|format(b.venta_id) }}</h1><p class="cabecera__texto">{{ "Recibo de su compra con el detalle del pago." if para_cliente else "Entréguela al cliente o imprímala." }}</p></div>
+  <div class="cabecera__acciones">
+    <button class="boton boton--fantasma" type="button" data-imprimir>{{ m.icono("imprimir") }}Imprimir</button>
+    {% if para_cliente %}<a class="boton boton--primario" href="{{ url_for('web.mis_compras') }}">Volver a mis compras</a>
+    {% else %}<a class="boton boton--primario" href="{{ url_for('web.venta') }}">{{ m.icono("carrito") }}Nueva venta</a>{% endif %}
+  </div>
+</header>
+<article class="boleta">
+  <header class="boleta__cabeza">
+    {{ m.logo("boleta__logo") }}
+    <p class="boleta__empresa">{{ empresa.razon_social }}</p>
+    <p>{{ empresa.eslogan }} · {{ empresa.lema }}</p>
+    <p>{{ empresa.tiendas[0] }}</p>
+    <p>Tel. {{ empresa.telefonos_texto }} · {{ empresa.correo }}</p>
+    <p>{{ empresa.dominio }}</p>
+  </header>
+  <p class="boleta__numero">Boleta de venta N° {{ "%06d"|format(b.venta_id) }}</p>
+  <dl class="boleta__datos">
+    <div><dt>Fecha</dt><dd>{{ b.fecha|fecha }}</dd></div>
+    <div><dt>Cliente</dt><dd>{{ b.cliente }}</dd></div>
+    <div><dt>{{ b.tipo_documento }}</dt><dd>{{ b.numero_documento }}</dd></div>
+  </dl>
+  <table class="boleta__lineas">
+    <thead><tr><th scope="col">Producto</th><th scope="col" class="num">Cant.</th><th scope="col" class="num">Importe</th></tr></thead>
+    <tbody>
+      {% for l in b.lineas %}
+      <tr><td>{{ l.nombre }}<span class="boleta__unitario">{{ l.precio_unitario|soles }} c/u</span></td><td class="num">{{ l.cantidad }}</td><td class="num">{{ l.subtotal|soles }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <dl class="boleta__totales">
+    <div><dt>Subtotal</dt><dd>{{ b.subtotal|soles }}</dd></div>
+    {% if b.descuento %}<div><dt>Descuento</dt><dd>−{{ b.descuento|soles }}</dd></div>{% endif %}
+    <div><dt>Op. gravada</dt><dd>{{ b.base_imponible|soles }}</dd></div>
+    <div><dt>IGV 18 %</dt><dd>{{ b.igv|soles }}</dd></div>
+    <div class="boleta__total"><dt>Total</dt><dd>{{ b.total|soles }}</dd></div>
+  </dl>
+  {% if b.codigo_operacion %}
+  <section class="boleta__pago" aria-label="Pago">
+    <p class="boleta__sello">Pago aprobado</p>
+    <dl class="boleta__datos">
+      <div><dt>Canal</dt><dd>{{ "Compra en línea" if b.canal == "EN_LINEA" else "Compra en tienda" }}</dd></div>
+      <div><dt>Medio de pago</dt><dd>{{ b.detalle_pago }}</dd></div>
+      <div><dt>Operación</dt><dd>{{ b.codigo_operacion }}</dd></div>
+      <div><dt>Monto cobrado</dt><dd>{{ b.total|soles }}</dd></div>
+    </dl>
+  </section>
+  {% endif %}
+  <footer class="boleta__pie">
+    <p>{{ "Compra realizada por el cliente desde su cuenta" if b.canal == "EN_LINEA" else "Atendido por " ~ b.vendedor }}</p>
+    {% if b.canal == "EN_LINEA" %}<p>Pago simulado con fines académicos: no se cobró dinero real.</p>{% endif %}
+    {% if b.canal == "EN_LINEA" %}<p>Recójala en {{ empresa.tiendas|join(" o ") }}, con su DNI físico, el número de pedido N° {{ "%06d"|format(b.venta_id) }} y esta boleta.</p>{% endif %}
+    <p>Gracias por su compra. Conserve esta boleta para la garantía local de {{ empresa.nombre }}.</p>
+  </footer>
+</article>
+{% endblock %}

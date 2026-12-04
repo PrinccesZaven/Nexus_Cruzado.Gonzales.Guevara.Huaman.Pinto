@@ -1,0 +1,77 @@
+{# Pago simulado de la compra del cliente: tarjeta, Yape o Plin, o transferencia, con el resumen del pedido. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Pagar{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Pagar mi compra</h1><p class="cabecera__texto">Pago simulado con fines académicos: no se cobra dinero real ni se guarda el número de su tarjeta.</p></div>
+  <div class="cabecera__acciones"><a class="boton boton--fantasma" href="{{ url_for('web.mi_carrito') }}">Volver al carrito</a></div>
+</header>
+<div class="caja-registradora">
+  <form method="post" class="panel formulario pago" novalidate autocomplete="off">
+    {{ m.csrf_campo() }}
+    <fieldset class="grupo">
+      <legend>Medio de pago</legend>
+      <div class="metodos" role="radiogroup" aria-label="Medio de pago">
+        {% for clave, texto in ajustes.METODOS_PAGO.items() %}
+        <label class="metodo"><input type="radio" name="metodo" value="{{ clave }}" {% if (previo.metodo or "TARJETA") == clave %}checked{% endif %}><span>{{ texto }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="grupo metodo-campos metodo-campos--tarjeta">
+      <legend>Datos de la tarjeta</legend>
+      <div class="campo">
+        <label for="numero_tarjeta">Número de tarjeta</label>
+        <input id="numero_tarjeta" name="numero_tarjeta" inputmode="numeric" maxlength="23" autocomplete="off" placeholder="4111 1111 1111 1111" data-tarjeta>
+        <p class="ayuda">Visa o Mastercard de 16 dígitos, American Express de 15; {{ m.ceros("tarjeta") }}. Se guarda solo la marca y los últimos 4 dígitos.</p>
+      </div>
+      <div class="campo">
+        <label for="titular">Nombre como figura en la tarjeta</label>
+        <input id="titular" name="titular" maxlength="{{ ajustes.TITULAR_TARJETA_LONGITUD[1] }}" autocomplete="off" value="{{ previo.titular }}" placeholder="MARIA NUNEZ">
+      </div>
+      <div class="fila">
+        <div class="campo"><label for="vencimiento">Vencimiento (MM/AA)</label><input id="vencimiento" name="vencimiento" inputmode="numeric" maxlength="5" placeholder="08/29" value="{{ previo.vencimiento }}" data-vencimiento></div>
+        <div class="campo"><label for="cvv">Código de seguridad</label><input id="cvv" name="cvv" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="123"><p class="ayuda">3 dígitos (4 en American Express), {{ m.ceros("código de seguridad") }}.</p></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="grupo metodo-campos metodo-campos--yape">
+      <legend>Yape o Plin</legend>
+      <p class="ayuda">Abra su aplicación, genere el código de aprobación de 6 dígitos ({{ m.ceros("código de aprobación") }}) y escríbalo aquí.</p>
+      <div class="fila">
+        <div class="campo"><label for="celular_pago">Celular de Yape o Plin</label><input id="celular_pago" name="celular_pago" inputmode="tel" maxlength="9" value="{{ previo.celular_pago or cliente.telefono or '' }}"><p class="ayuda">9 dígitos, {{ m.ceros("celular") }}.</p></div>
+        <div class="campo"><label for="codigo_aprobacion">Código de aprobación</label><input id="codigo_aprobacion" name="codigo_aprobacion" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="grupo metodo-campos metodo-campos--transferencia">
+      <legend>Transferencia bancaria</legend>
+      <p class="ayuda">Transfiera el total a la cuenta de {{ empresa.razon_social }} y escriba el número de operación de su comprobante.</p>
+      <div class="fila">
+        <div class="campo">
+          <label for="banco">Banco</label>
+          <select id="banco" name="banco">
+            <option value="">Elija su banco</option>
+            {% for clave, nombre in ajustes.BANCOS.items() %}<option value="{{ clave }}" {% if previo.banco == clave %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="campo"><label for="operacion">Número de operación</label><input id="operacion" name="operacion" inputmode="numeric" maxlength="{{ ajustes.OPERACION_BANCARIA_LONGITUD[1] }}" autocomplete="off"><p class="ayuda">De {{ ajustes.OPERACION_BANCARIA_LONGITUD[0] }} a {{ ajustes.OPERACION_BANCARIA_LONGITUD[1] }} dígitos, {{ m.ceros("número de operación") }}.</p></div>
+      </div>
+    </fieldset>
+
+    <div class="formulario__pie">
+      <a class="boton boton--fantasma" href="{{ url_for('web.mi_carrito') }}">Cancelar</a>
+      <button class="boton boton--primario" type="submit">{{ m.icono("tarjeta-pago") }}Pagar {{ t.total|soles }}</button>
+    </div>
+  </form>
+  <aside class="panel carrito" aria-label="Resumen del pedido">
+    <h2>Su pedido</h2>
+    <ul class="carrito__lineas">
+      {% for l in lineas %}<li><div><p>{{ l.nombre }}</p><p class="tenue">{{ l.cantidad }} × {{ l.precio_unitario|soles }}</p></div><p class="num">{{ l.subtotal|soles }}</p></li>{% endfor %}
+    </ul>
+    {% include "_totales.html" %}
+    <p class="ayuda">Recojo sin costo en {{ empresa.tiendas|join(" o ") }}. {{ empresa.horario[0][0] }}: {{ empresa.horario[0][1] }}; {{ empresa.horario[1][0]|lower }}: {{ empresa.horario[1][1] }}. Presente su DNI físico, el número de pedido y la boleta. <a class="enlace" href="{{ url_for('web.contacto') }}">Ver contacto y envíos</a></p>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{# Tienda para el cliente: las mismas secciones, marcas, colecciones (Gamers y Ofertas) y precios de nexusdigitalsrl.com. Árbol de categorías recursivo; sin costos ni stock exacto. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Tienda{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>{{ colecciones[coleccion][0] if coleccion else (categoria.nombre if categoria else "Tienda") }}{% if marca %} · {{ marca.nombre }}{% endif %}</h1>
+    <p class="cabecera__texto">{% if categoria and categoria.nivel %}{{ categoria.ruta }}. {% endif %}{{ pag.total }} {{ "producto" if pag.total == 1 else "productos" }}. Precios con IGV incluido, los mismos de la tienda web. Pague en línea hasta {{ maximo }} unidades por producto.</p>
+  </div>
+  <div class="cabecera__acciones">
+    {% set seccion = categoria.seccion_web if categoria else None %}
+    {{ m.externo(empresa.coleccion_gamers if coleccion == 'gamers' else (enlace_coleccion(seccion) if seccion else empresa.tienda_web), "Ver en " ~ empresa.dominio, "boton boton--fantasma") }}
+  </div>
+</header>
+<div class="tienda">
+  <aside class="panel tienda__categorias" aria-label="Categorías">
+    <a class="tienda__todas" href="{{ url_for('web.tienda', marca=filtros.marca, coleccion=filtros.coleccion) }}" {% if not categoria %}aria-current="page"{% endif %}>Todas las categorías</a>
+    {% include "_arbol_categorias.html" %}
+  </aside>
+  <section>
+    <nav class="colecciones" aria-label="Colecciones">
+      <a href="{{ url_for('web.tienda', categoria=filtros.categoria, marca=filtros.marca, q=filtros.q) }}" {% if not coleccion %}aria-current="page"{% endif %}>Todo</a>
+      {% for clave, datos in colecciones.items() %}
+      <a href="{{ url_for('web.tienda', categoria=filtros.categoria, marca=filtros.marca, q=filtros.q, coleccion=clave) }}" {% if coleccion == clave %}aria-current="page"{% endif %}>{{ datos[0] }}</a>
+      {% endfor %}
+    </nav>
+    <form method="get" class="filtros filtros--tienda" role="search">
+      <div class="buscador">
+        {{ m.icono("buscar") }}
+        <label class="oculto" for="q">Buscar en la tienda</label>
+        <input id="q" name="q" type="search" placeholder="Buscar por nombre, marca o modelo" maxlength="{{ ajustes.BUSQUEDA_LONGITUD[1] }}" value="{{ texto }}">
+      </div>
+      <label class="oculto" for="marca">Marca</label>
+      <select id="marca" name="marca" data-enviar>
+        <option value="">Todas las marcas</option>
+        {% for mc in marcas %}<option value="{{ mc.id }}" {% if marca and marca.id == mc.id %}selected{% endif %}>{{ mc.nombre }} ({{ mc.productos }})</option>{% endfor %}
+      </select>
+      {% if categoria %}<input type="hidden" name="categoria" value="{{ categoria.id }}">{% endif %}
+      {% if coleccion %}<input type="hidden" name="coleccion" value="{{ coleccion }}">{% endif %}
+      <button class="boton boton--chico" type="submit">Buscar</button>
+    </form>
+    {% if pag.elementos %}
+    <ul class="vitrina">
+      {% for p in pag.elementos %}
+      {% set disp = p.stock|disponibilidad %}
+      <li class="vitrina__item">
+        <p class="vitrina__categoria">{{ p.marca or "Sin marca" }} · {{ p.categoria }}</p>
+        <h2 class="vitrina__nombre">{{ p.nombre }}</h2>
+        {% if p.descripcion %}<p class="vitrina__descripcion">{{ p.descripcion }}</p>{% endif %}
+        <div class="vitrina__precios">
+          <p class="vitrina__precio">{{ p.precio_centimos|soles }}</p>
+          {% if p.precio_antes_centimos %}<p class="vitrina__antes"><s>{{ p.precio_antes_centimos|soles }}</s> <span class="sello-oferta">{{ ahorro(p.precio_antes_centimos, p.precio_centimos) }}</span></p>{% endif %}
+        </div>
+        <p class="vitrina__sellos">
+          <span class="stock {{ {'Agotado': 'stock--agotado', 'Últimas unidades': 'stock--bajo'}.get(disp, 'stock--ok') }}">{{ disp }}</span>
+          {% if p.gamer %}<span class="sello-gamer">Gamers</span>{% endif %}
+        </p>
+        {% set tope = [p.stock, maximo]|min - en_carrito.get(p.id, 0) %}
+        {% if p.precio_centimos > tope_en_linea %}
+        <a class="boton boton--chico boton--whatsapp" href="{{ enlace_whatsapp('Hola, quiero cotizar: ' ~ p.nombre) }}" target="_blank" rel="noopener noreferrer">{{ m.icono("whatsapp") }}Cotizar por WhatsApp</a>
+        {% elif tope > 0 %}
+        <form method="post" action="{{ url_for('web.tienda_agregar') }}" class="agregar agregar--tienda">
+          {{ m.csrf_campo() }}<input type="hidden" name="producto" value="{{ p.id }}">
+          <label class="oculto" for="cant-{{ p.id }}">Cantidad de {{ p.nombre }}</label>
+          <input id="cant-{{ p.id }}" name="cantidad" type="number" min="1" max="{{ tope }}" maxlength="2" value="1" inputmode="numeric">
+          <button class="boton boton--chico boton--primario" type="submit">{{ m.icono("bolsa") }}Agregar</button>
+        </form>
+        {% elif p.stock %}<p class="ayuda">Ya tiene en el carrito el máximo para este producto.</p>{% endif %}
+        {% if en_carrito.get(p.id) %}<p class="vitrina__en-carrito">En su carrito: {{ en_carrito[p.id] }}</p>{% endif %}
+        {{ m.externo(enlace_producto(p.nombre), "Ver en la web", "vitrina__web") }}
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="paginador--suelto">{{ m.paginador(pag, "web.tienda", filtros, "productos") }}</div>
+    {% else %}<p class="vacio vacio--grande">No hay productos que coincidan{% if texto %} con «{{ texto }}»{% endif %}.</p>{% endif %}
+    <section class="marcas-aliadas" aria-labelledby="titulo-marcas">
+      <h2 id="titulo-marcas">Marcas con las que trabajamos</h2>
+      <ul>
+        {% for mc in aliadas %}<li><a href="{{ url_for('web.tienda', marca=mc.id) }}" {% if marca and marca.id == mc.id %}aria-current="page"{% endif %}>{{ mc.nombre }}</a></li>{% endfor %}
+      </ul>
+    </section>
+  </section>
+</div>
+{% endblock %}
