@@ -1,0 +1,17 @@
+{# El administrador crea la cuenta de un cliente o le asigna una contraseña nueva. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Cuenta de {{ c.nombre }}{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>{{ "Contraseña de" if cuenta else "Crear cuenta para" }} {{ c.nombre }}</h1>
+  <p class="cabecera__texto">El cliente entrará con su {{ c.tipo_documento }} {{ c.numero_documento }} y esta contraseña. Entréguesela en persona.</p></div>
+  <div class="cabecera__acciones"><a class="boton boton--fantasma" href="{{ url_for('web.clientes') }}">Volver</a></div>
+</header>
+<form method="post" class="panel formulario formulario--angosto" novalidate>
+  {{ m.csrf_campo() }}
+  {{ m.clave("clave", "Contraseña", "clave", m.ayuda_clave() ~ " No puede contener el documento.") }}
+  {{ m.clave("clave2", "Repita la contraseña", "clave2") }}
+  <div class="formulario__pie"><button class="boton boton--primario" type="submit">{{ "Guardar contraseña" if cuenta else "Crear cuenta" }}</button></div>
+</form>
+{% endblock %}

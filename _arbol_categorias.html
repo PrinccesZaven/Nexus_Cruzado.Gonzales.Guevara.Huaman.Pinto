@@ -1,0 +1,11 @@
+{# Árbol de categorías de la tienda (conserva la marca y la colección elegidas). "for ... recursive" de Jinja: loop(hijos) vuelve a dibujar la lista con los hijos de cada nodo. #}
+<ul class="arbol">
+  {% for c in arbol recursive %}
+  <li>
+    <a href="{{ url_for('web.tienda', categoria=c.id, marca=filtros.marca, coleccion=filtros.coleccion) }}" {% if categoria and categoria.id == c.id %}aria-current="page"{% endif %}>
+      <span>{{ c.nombre }}</span><span class="arbol__cantidad">{{ c.productos_rama }}</span>
+    </a>
+    {% if c.hijos %}<ul class="arbol">{{ loop(c.hijos) }}</ul>{% endif %}
+  </li>
+  {% endfor %}
+</ul>

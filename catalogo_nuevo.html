@@ -1,0 +1,32 @@
+{# Formulario para registrar un producto nuevo con su compra y su precio sugerido. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Registrar producto{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Registrar producto</h1>
+    <p class="cabecera__texto">Para un producto que nunca se vendió aquí. Si ya está en el catálogo, use «Comprar más» en su fila.</p>
+  </div>
+  <div class="cabecera__acciones"><a class="boton boton--fantasma" href="{{ url_for('web.catalogo') }}">Volver al catálogo</a></div>
+</header>
+<form method="post" class="panel formulario" data-precios="{{ url_for('web.catalogo_precios') }}" novalidate>
+  {{ m.csrf_campo() }}
+  {% set d = previo %}
+  {% include "_producto_campos.html" %}
+  <fieldset class="grupo">
+    <legend>Compra al proveedor</legend>
+    <div class="fila fila--tres">
+      <div class="campo"><label for="proveedor">Proveedor o fabricante</label><input id="proveedor" name="proveedor" maxlength="{{ ajustes.PROVEEDOR_LONGITUD[1] }}" value="{{ previo.proveedor }}" required><p class="ayuda">Queda como proveedor habitual; se puede cambiar en «Editar».</p>{{ m.reglas_campo("Proveedor") }}</div>
+      <div class="campo"><label for="costo">Costo por unidad</label><div class="con-prefijo"><span class="prefijo">S/</span><input id="costo" name="costo" inputmode="decimal" maxlength="10" placeholder="1.00" value="{{ previo.costo }}" required></div><p class="ayuda">Con IGV, tal como figura en la factura. De {{ m.rango_soles(ajustes.MONTO_PRODUCTO) }}.</p></div>
+      <div class="campo"><label for="cantidad">Unidades compradas</label><input id="cantidad" name="cantidad" inputmode="numeric" maxlength="3" value="{{ previo.cantidad or '0' }}" required><p class="ayuda">0 si aún no llegan.</p></div>
+    </div>
+    <button class="boton boton--fantasma solo-sin-js" type="submit" name="accion" value="calcular">Calcular precios sugeridos</button>
+  </fieldset>
+  {% include "_precio_formulario.html" %}
+  <div class="formulario__pie">
+    <a class="boton boton--fantasma" href="{{ url_for('web.catalogo') }}">Cancelar</a>
+    <button class="boton boton--primario" type="submit">Guardar producto</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,62 @@
+{# Catálogo del administrador: marca, costos, márgenes, ofertas y colección Gamers, de 15 en 15, con búsqueda y filtros por categoría y marca (en el servidor). #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Catálogo{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Catálogo</h1>
+    <p class="cabecera__texto">{{ pag.total }} {{ "producto" if pag.total == 1 else "productos" }}. El costo es el promedio de lo pagado al proveedor; el margen es la parte del precio que queda como ganancia.</p>
+  </div>
+  <div class="cabecera__acciones"><a class="boton boton--fantasma" href="{{ url_for('web.reglas') }}#producto">Reglas de cada campo</a><a class="boton boton--primario" href="{{ url_for('web.catalogo_nuevo') }}">{{ m.icono("mas") }}Registrar producto</a></div>
+</header>
+
+<div class="panel panel--sin-relleno">
+  <form method="get" class="filtros" role="search">
+    <div class="buscador">
+      {{ m.icono("buscar") }}
+      <label class="oculto" for="q">Buscar producto</label>
+      <input id="q" name="q" type="search" placeholder="Buscar por nombre, marca o modelo" maxlength="{{ ajustes.BUSQUEDA_LONGITUD[1] }}" value="{{ texto }}">
+    </div>
+    <label class="oculto" for="filtro-categoria">Categoría</label>
+    <select id="filtro-categoria" name="categoria" data-enviar>
+      <option value="">Todas las categorías</option>
+      {% for c in categorias %}<option value="{{ c.id }}" {% if filtros.categoria == c.id %}selected{% endif %}>{{ "\u00a0\u00a0\u00a0" * c.nivel }}{{ c.nombre }} ({{ c.productos_rama }})</option>{% endfor %}
+    </select>
+    <label class="oculto" for="filtro-marca">Marca</label>
+    <select id="filtro-marca" name="marca" data-enviar>
+      <option value="">Todas las marcas</option>
+      {% for mc in marcas if mc.productos %}<option value="{{ mc.id }}" {% if filtros.marca == mc.id %}selected{% endif %}>{{ mc.nombre }} ({{ mc.productos }})</option>{% endfor %}
+    </select>
+    <button class="boton boton--chico" type="submit">Buscar</button>
+  </form>
+  <div class="tabla-envoltura">
+    <table class="tabla" id="tabla-catalogo">
+      <thead>
+        <tr><th scope="col">Producto</th><th scope="col" class="num">Stock</th><th scope="col" class="num">Costo</th><th scope="col" class="num">Precio</th><th scope="col" class="num">Margen</th><th scope="col"><span class="oculto">Acciones</span></th></tr>
+      </thead>
+      <tbody>
+        {% for p in pag.elementos %}
+        {% set bajo = p.precio_centimos * (10000 - p.margen_minimo_pb) < p.costo_centimos * 10000 %}
+        <tr>
+          <td><span class="producto">{{ p.nombre }}</span><span class="tenue producto__categoria">{{ p.marca or "Sin marca" }} · {{ p.ruta_categoria }} · {{ p.proveedor }}</span>
+            {% if p.precio_antes_centimos or p.gamer %}<span class="producto__sellos">{% if p.precio_antes_centimos %}<span class="sello-oferta">Oferta {{ ahorro(p.precio_antes_centimos, p.precio_centimos) }}</span>{% endif %}{% if p.gamer %}<span class="sello-gamer">Gamers</span>{% endif %}</span>{% endif %}</td>
+          <td class="num">{% if p.stock == 0 %}<span class="stock stock--agotado">Agotado</span>{% elif p.stock <= alerta %}<span class="stock stock--bajo">{{ p.stock }}</span>{% else %}{{ p.stock }}{% endif %}</td>
+          <td class="num">{{ p.costo_centimos|soles }}</td>
+          <td class="num"><strong>{{ p.precio_centimos|soles }}</strong>{% if p.precio_antes_centimos %}<s class="tenue precio-antes">{{ p.precio_antes_centimos|soles }}</s>{% endif %}</td>
+          <td class="num">{% if p.precio_centimos <= p.costo_centimos %}<span class="margen margen--mal">Pérdida</span>{% else %}<span class="margen{% if bajo %} margen--bajo{% endif %}" {% if bajo %}title="Por debajo del mínimo de la categoría"{% endif %}>{{ margen(p.costo_centimos, p.precio_centimos) }}</span>{% endif %}</td>
+          <td><div class="acciones-fila">
+            <a class="boton boton--chico" href="{{ url_for('web.catalogo_reponer', pid=p.id) }}">Comprar más</a>
+            <a class="boton boton--chico boton--fantasma" href="{{ url_for('web.catalogo_precio', pid=p.id) }}">Cambiar precio</a>
+            <a class="boton boton--chico boton--fantasma" href="{{ url_for('web.catalogo_editar', pid=p.id) }}">Editar</a>
+          </div></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="vacio">Ningún producto coincide{% if texto %} con «{{ texto }}»{% endif %}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ m.paginador(pag, "web.catalogo", filtros, "productos") }}
+</div>
+{% endblock %}

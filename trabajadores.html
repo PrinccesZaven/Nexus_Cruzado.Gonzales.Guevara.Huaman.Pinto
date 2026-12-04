@@ -1,0 +1,49 @@
+{# Técnicos del taller: lista, alta con contraseña definitiva y eliminación. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Trabajadores{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Trabajadores</h1>
+    <p class="cabecera__texto">Los técnicos del taller. Cada uno entra con su usuario y solo ve los equipos que se le asignan.</p>
+  </div>
+</header>
+<div class="dos-columnas dos-columnas--ancha">
+  <section class="panel panel--sin-relleno" aria-labelledby="titulo-equipo">
+    <h2 id="titulo-equipo" class="panel__titulo">Equipo actual</h2>
+    {% if pag.elementos %}
+    <div class="tabla-envoltura">
+      <table class="tabla">
+        <thead><tr><th scope="col">Nombre</th><th scope="col" class="num">Abiertos</th><th scope="col">Último acceso</th><th scope="col"><span class="oculto">Acciones</span></th></tr></thead>
+        <tbody>
+          {% for t in pag.elementos %}
+          <tr>
+            <td><span class="producto">{{ t.nombre }}</span><span class="tenue producto__categoria">{{ t.usuario }}{% if t.bloqueado_hasta and t.bloqueado_hasta > ahora %}, <span class="bloqueado">bloqueado hasta las {{ t.bloqueado_hasta[11:16] }}</span>{% endif %}</span></td>
+            <td class="num">{{ t.pendientes }}</td>
+            <td class="tenue">{{ t.ultimo_acceso|fecha if t.ultimo_acceso else "Nunca" }}</td>
+            <td><div class="acciones-fila">
+              <a class="boton boton--chico boton--fantasma" href="{{ url_for('web.trabajadores_clave', uid=t.id) }}">Cambiar contraseña</a>
+              <form method="post" action="{{ url_for('web.trabajadores_eliminar', uid=t.id) }}" data-confirmar="¿Eliminar a {{ t.nombre }}?{% if t.pendientes %} Sus {{ t.pendientes }} trabajos abiertos quedarán sin técnico.{% endif %}" data-boton="Eliminar">
+                {{ m.csrf_campo() }}<button class="boton boton--chico boton--peligro" type="submit">Eliminar</button>
+              </form>
+            </div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ m.paginador(pag, "web.trabajadores", {}, "técnicos") }}
+    {% else %}<p class="vacio">No hay técnicos registrados. Añada el primero con el formulario.</p>{% endif %}
+  </section>
+  <form method="post" class="panel formulario" novalidate>
+    <h2>Añadir trabajador</h2>
+    {{ m.csrf_campo() }}
+    <div class="campo"><label for="nombre">Nombre completo</label><input id="nombre" name="nombre" maxlength="{{ ajustes.NOMBRE_PERSONA_LONGITUD[1] }}" autocomplete="off" value="{{ previo.nombre }}" required></div>
+    <div class="campo"><label for="usuario">Usuario para entrar</label><input id="usuario" name="usuario" minlength="{{ ajustes.USUARIO_LONGITUD[0] }}" maxlength="{{ ajustes.USUARIO_LONGITUD[1] }}" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="ana.perez" value="{{ previo.usuario }}" required><p class="ayuda">De {{ ajustes.USUARIO_LONGITUD[0] }} a {{ ajustes.USUARIO_LONGITUD[1] }} caracteres: minúsculas y números, con un punto o guion bajo entre partes.</p></div>
+    {{ m.clave("clave", "Contraseña", "clave", m.ayuda_clave() ~ " Sin incluir el usuario.") }}
+    {{ m.clave("clave2", "Repita la contraseña", "clave2") }}
+    <button class="boton boton--primario boton--ancho" type="submit">Añadir trabajador</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{# Confirmación antes de eliminar una venta, una compra al proveedor o un trabajo del taller. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Eliminar del historial{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Eliminar {{ nombre|lower }} N° {{ r.id }}</h1>
+    <p class="cabecera__texto">Revise qué se va a deshacer. Esta acción no se puede revertir y queda registrada en la bitácora.</p>
+  </div>
+  <div class="cabecera__acciones"><a class="boton boton--fantasma" href="{{ url_for('web.historial', ver=tipo) }}">Volver al historial</a></div>
+</header>
+<section class="panel">
+  {% set bloqueo = none %}
+  {% if tipo == "ventas" %}
+    <dl class="ficha__datos">
+      <div><dt>Fecha</dt><dd>{{ r.fecha|fecha }}</dd></div>
+      <div><dt>Cliente</dt><dd>{{ r.cliente }}</dd></div>
+      <div><dt>Total</dt><dd>{{ r.total_centimos|soles }}</dd></div>
+    </dl>
+    <h2 class="subtitulo">Al eliminarla</h2>
+    <ul class="lista">
+      {% for l in r.lineas %}<li><span>{{ l.producto }}</span><span class="tenue">vuelven {{ l.cantidad }} u. (stock {{ l.stock }} → {{ l.stock + l.cantidad }})</span></li>{% endfor %}
+      <li><span>Se borran también su pago y su boleta</span></li>
+    </ul>
+  {% elif tipo == "compras" %}
+    <dl class="ficha__datos">
+      <div><dt>Fecha</dt><dd>{{ r.fecha|fecha }}</dd></div>
+      <div><dt>Producto</dt><dd>{{ r.producto }}</dd></div>
+      <div><dt>Proveedor</dt><dd>{{ r.proveedor }}</dd></div>
+      <div><dt>Cantidad y costo</dt><dd>{{ r.cantidad }} u. a {{ r.costo_unitario_centimos|soles }}</dd></div>
+    </dl>
+    {% if r.stock < r.cantidad %}
+      {% set bloqueo = "Solo quedan " ~ r.stock ~ " unidades en stock y esta compra trajo " ~ r.cantidad ~ ": el resto ya se vendió, así que no se puede eliminar." %}
+    {% else %}
+    <h2 class="subtitulo">Al eliminarla</h2>
+    <ul class="lista"><li><span>Stock de {{ r.producto }}</span><span class="tenue">{{ r.stock }} → {{ r.stock - r.cantidad }}</span></li>
+      <li><span>El costo promedio se recalcula con las compras que quedan</span></li></ul>
+    {% endif %}
+  {% else %}
+    <dl class="ficha__datos">
+      <div><dt>Ingresó</dt><dd>{{ r.fecha_ingreso|fecha }}</dd></div>
+      <div><dt>Cliente</dt><dd>{{ r.cliente }}</dd></div>
+      <div><dt>Equipo</dt><dd>{{ r.equipo }}</dd></div>
+      <div><dt>Estado</dt><dd>{{ m.estado(r.estado) }}</dd></div>
+    </dl>
+    {% if r.estado not in cerrable %}
+      {% set bloqueo = "El trabajo sigue abierto. Solo se eliminan trabajos entregados o cancelados: cancélelo o entréguelo primero en Servicio técnico." %}
+    {% endif %}
+  {% endif %}
+
+  {% if bloqueo %}
+    <p class="aviso-bloqueo">{{ bloqueo }}</p>
+  {% else %}
+  <form method="post" class="fila-accion">
+    {{ m.csrf_campo() }}
+    <label class="casilla casilla--visible"><input type="checkbox" name="confirmo" value="1" required><span>Sí, eliminar {{ nombre|lower }} N° {{ r.id }}</span></label>
+    <button class="boton boton--peligro" type="submit">Eliminar</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

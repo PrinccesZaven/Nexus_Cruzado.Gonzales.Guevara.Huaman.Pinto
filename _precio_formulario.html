@@ -1,0 +1,19 @@
+{# Bloque de precio de venta: tres sugerencias y la opción de escribir otro precio. #}
+{% import "_macros.html" as m with context %}
+<fieldset class="grupo">
+  <legend>Precio de venta</legend>
+  <p class="ayuda">Los precios terminan en .90 y siempre dejan ganancia sobre el costo. Incluyen IGV.</p>
+  <div class="opciones">
+    <div class="opciones__sugeridas" id="precios" aria-live="polite">{% include "_precios.html" %}</div>
+    <label class="opcion opcion--manual">
+      <input type="radio" name="opcion" value="manual" id="opcion-manual" {% if previo.opcion == 'manual' %}checked{% endif %}>
+      <span class="opcion__titulo">Otro precio</span>
+      <span class="opcion__texto">Escríbalo usted, de {{ m.rango_soles(ajustes.MONTO_PRODUCTO) }}. El sistema avisa si deja poco margen.</span>
+      <span class="opcion__manual">
+        <span class="prefijo">S/</span>
+        <input name="precio" inputmode="decimal" maxlength="10" placeholder="1.00" aria-label="Precio manual en soles" value="{{ previo.precio }}">
+      </span>
+      <span class="casilla"><input type="checkbox" name="acepto_margen" value="1" id="acepto-margen"><span>Usar este precio de todos modos</span></span>
+    </label>
+  </div>
+</fieldset>
