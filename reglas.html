@@ -1,0 +1,35 @@
+{# Tabla de reglas de validación: cada campo con sus propias reglas y un ejemplo aceptado y uno rechazado. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Reglas de validación{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Reglas de validación</h1>
+    <p class="cabecera__texto">Cada campo se revisa con sus propias reglas: lo que vale para un nombre no vale para un DNI. El sistema rechaza el dato y explica cómo corregirlo.</p>
+  </div>
+</header>
+<nav class="pestanas" aria-label="Grupos de campos">
+  {% for g in grupos %}<a href="#{{ g|lower }}">{{ g }}</a>{% endfor %}
+</nav>
+{% for g in grupos %}
+<section class="panel panel--sin-relleno" id="{{ g|lower }}" aria-labelledby="t-{{ g|lower }}">
+  <h2 class="panel__titulo" id="t-{{ g|lower }}">{{ g }}</h2>
+  <div class="tabla-envoltura">
+    <table class="tabla tabla--reglas">
+      <thead><tr><th scope="col">Campo</th><th scope="col">Reglas</th><th scope="col">Se acepta</th><th scope="col">Se rechaza</th></tr></thead>
+      <tbody>
+        {% for r in reglas_de(g) %}
+        <tr>
+          <th scope="row">{{ r[1] }}<span class="tenue producto__categoria"><code>{{ r[2] }}</code></span></th>
+          <td><ul class="mini-lista">{% for x in r[3] %}<li>{{ x }}</li>{% endfor %}</ul></td>
+          <td><code>{{ r[4] }}</code></td>
+          <td><code>{{ r[5] }}</code></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

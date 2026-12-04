@@ -1,0 +1,33 @@
+{# Clientes de la tienda para el administrador: compras, total y estado de su cuenta. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Clientes{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Clientes</h1><p class="cabecera__texto">{{ pag.total }} {{ "cliente" if pag.total == 1 else "clientes" }}{% if texto %} con «{{ texto }}»{% endif %}. Con una cuenta, el cliente ve sus compras y el avance de sus equipos.</p></div>
+</header>
+<div class="panel panel--sin-relleno">
+  <form method="get" class="filtros" role="search"><div class="buscador">{{ m.icono("buscar") }}<label class="oculto" for="q">Buscar cliente</label><input id="q" name="q" type="search" placeholder="Buscar por nombre o documento" maxlength="{{ ajustes.BUSQUEDA_LONGITUD[1] }}" value="{{ texto }}"></div><button class="boton boton--chico" type="submit">Buscar</button></form>
+  {% if pag.elementos %}
+  <div class="tabla-envoltura">
+    <table class="tabla" id="tabla-clientes">
+      <thead><tr><th scope="col">Cliente</th><th scope="col">Celular</th><th scope="col" class="num">Compras</th><th scope="col" class="num">Total</th><th scope="col" class="num">Equipos</th><th scope="col">Cuenta</th><th scope="col"><span class="oculto">Acciones</span></th></tr></thead>
+      <tbody>
+        {% for c in pag.elementos %}
+        <tr>
+          <td><span class="producto">{{ c.nombre }}</span><span class="tenue producto__categoria">{{ c.tipo_documento }} {{ c.numero_documento }}</span></td>
+          <td>{{ c.telefono or "" }}</td>
+          <td class="num">{{ c.compras }}</td>
+          <td class="num">{{ c.total|soles }}</td>
+          <td class="num">{{ c.equipos }}</td>
+          <td>{% if c.cuenta_id %}<span class="estado estado--completado">Activa</span>{% else %}<span class="estado">Sin cuenta</span>{% endif %}</td>
+          <td><div class="acciones-fila"><a class="boton boton--chico boton--fantasma" href="{{ url_for('web.clientes_acceso', cid=c.id) }}">{{ "Cambiar contraseña" if c.cuenta_id else "Crear cuenta" }}</a></div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ m.paginador(pag, "web.clientes", {"q": texto or None}, "clientes") }}
+  {% else %}<p class="vacio">{% if texto %}Ningún cliente coincide con «{{ texto }}».{% else %}Aún no hay clientes. Se registran al vender o al recibir un equipo.{% endif %}</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{# Tarjetas de los tres precios sugeridos. También se pide por JavaScript mientras se escribe el costo. #}
+{% if sugerencias %}
+{% for clave, titulo, texto in (("minimo", "Mínimo", "El margen más bajo aceptable para esta categoría."), ("recomendado", "Recomendado", "Equilibra ganancia y precio competitivo."), ("premium", "Premium", "Para productos escasos o con servicio incluido.")) %}
+{% set s = sugerencias[clave] %}
+<label class="opcion{% if clave == 'recomendado' %} opcion--destacada{% endif %}">
+  <input type="radio" name="opcion" value="{{ clave }}" {% if (elegido or previo.opcion or 'recomendado') == clave %}checked{% endif %}>
+  <span class="opcion__titulo">{{ titulo }}</span>
+  <span class="opcion__precio">{{ s.precio|soles }}</span>
+  <span class="opcion__detalle">Margen {{ margen(s.precio - s.ganancia, s.precio) }}. Gana {{ s.ganancia|soles }} por unidad.</span>
+  <span class="opcion__texto">{{ texto }}</span>
+</label>
+{% endfor %}
+{% else %}
+<p class="opcion opcion--espera">Escriba el costo y elija la categoría para ver los precios sugeridos.</p>
+{% endif %}

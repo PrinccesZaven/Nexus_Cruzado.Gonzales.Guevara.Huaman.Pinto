@@ -1,0 +1,41 @@
+{# Datos propios de un producto, compartidos por «Registrar producto» y «Editar producto».
+   Recibe d: diccionario con nombre, categoria, marca, gamer y descripcion (como texto). #}
+<fieldset class="grupo">
+  <legend>Producto</legend>
+  <div class="fila">
+    <div class="campo">
+      <label for="nombre">Nombre</label>
+      <input id="nombre" name="nombre" maxlength="{{ ajustes.PRODUCTO_LONGITUD[1] }}" placeholder="Ej. Mouse gamer Teros TE-1211G" value="{{ d.nombre }}" required>
+      <p class="ayuda">Si elige una marca, el nombre debe incluirla, como en la tienda web.</p>
+      {{ m.reglas_campo("Nombre") }}
+    </div>
+    <div class="campo">
+      <label for="categoria">Categoría</label>
+      <select id="categoria" name="categoria" required>
+        <option value="">Elija una categoría</option>
+        {% for c in categorias %}{% set agrupa = c.tiene_hijos %}<option value="{{ c.id }}" {% if agrupa %}disabled{% endif %} {% if d.categoria == c.id|string %}selected{% endif %}>{{ "   " * c.nivel }}{{ c.nombre }}{% if agrupa %} (elija una de abajo){% else %} (mínimo {{ c.margen_minimo_pb // 100 }} %){% endif %}</option>{% endfor %}
+      </select>
+      <p class="ayuda">Las categorías que agrupan otras no se pueden elegir: use la más específica.</p>
+    </div>
+  </div>
+  <div class="fila">
+    <div class="campo">
+      <label for="marca">Marca <span class="tenue">(opcional)</span></label>
+      <select id="marca" name="marca">
+        <option value="">Sin marca</option>
+        {% for mc in marcas %}<option value="{{ mc.id }}" {% if d.marca == mc.id|string %}selected{% endif %}>{{ mc.nombre }}</option>{% endfor %}
+      </select>
+      <p class="ayuda">Las mismas marcas de {{ empresa.dominio }}.</p>
+    </div>
+    <div class="campo campo--casilla">
+      <label class="casilla casilla--visible"><input type="checkbox" name="gamer" value="1" {% if d.gamer %}checked{% endif %}><span>Mostrar en la colección Gamers</span></label>
+      <p class="ayuda">Solo para {{ ajustes.CATEGORIAS_GAMERS|join(" y ") }}.</p>
+    </div>
+  </div>
+  <div class="campo">
+    <label for="descripcion">Descripción <span class="tenue">(opcional)</span></label>
+    <textarea id="descripcion" name="descripcion" rows="2" maxlength="{{ ajustes.DESCRIPCION_LONGITUD[1] }}" placeholder="Ej. Panel IPS de 165 Hz con HDMI.">{{ d.descripcion or "" }}</textarea>
+    <p class="ayuda">De {{ ajustes.DESCRIPCION_LONGITUD[0] }} a {{ ajustes.DESCRIPCION_LONGITUD[1] }} caracteres: especificaciones o modelos compatibles, sin enlaces.</p>
+    {{ m.reglas_campo("Descripción") }}
+  </div>
+</fieldset>

@@ -1,0 +1,102 @@
+{# Historial de ventas, compras y trabajos, e informe de gestión, en pestañas. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Historial{% endblock %}
+{% block contenido %}
+{% macro eliminar(rid) %}<a class="boton boton--chico boton--peligro" href="{{ url_for('web.historial_eliminar', tipo=ver, rid=rid) }}" aria-label="Eliminar registro N° {{ rid }}">Eliminar</a>{% endmacro %}
+<header class="cabecera">
+  <div>
+    <h1>Historial</h1>
+    <p class="cabecera__texto">Se actualiza solo después de cada operación. «Eliminar» muestra primero qué se deshará y pide confirmar. El archivo completo está en <code>historial/{{ ruta.name }}</code>.</p>
+  </div>
+  <div class="cabecera__acciones"><a class="boton boton--fantasma" href="{{ url_for('web.historial_descargar') }}">{{ m.icono("descargar") }}Descargar JSON</a></div>
+</header>
+<nav class="pestanas" aria-label="Tipo de historial">
+  {% for clave, texto in (("ventas", "Ventas"), ("compras", "Compras al proveedor"), ("trabajos", "Trabajos del taller"), ("informe", "Informe de gestión")) %}
+  <a href="{{ url_for('web.historial', ver=clave) }}" {% if ver == clave %}aria-current="page"{% endif %}>{{ texto }}</a>
+  {% endfor %}
+</nav>
+
+{% if ver == "ventas" %}
+  {% if pag.elementos %}
+  <div class="panel panel--sin-relleno tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th scope="col">N°</th><th scope="col">Fecha</th><th scope="col">Cliente</th><th scope="col">Productos</th><th scope="col" class="num">Total</th><th scope="col" class="num">Ganancia</th><th scope="col">Canal y pago</th><th scope="col"><span class="oculto">Acciones</span></th></tr></thead>
+      <tbody>
+        {% for x in pag.elementos %}
+        <tr>
+          <td><a class="enlace" href="{{ url_for('web.venta_boleta', vid=x.venta_id) }}">{{ x.venta_id }}</a></td>
+          <td class="tenue">{{ x.fecha|fecha }}</td>
+          <td>{{ x.cliente.nombre }}<span class="tenue producto__categoria">{{ x.cliente.tipo_documento }} {{ x.cliente.numero_documento }}</span></td>
+          <td><ul class="mini-lista">{% for p in x.productos %}<li>{{ p.cantidad }} × {{ p.producto }}</li>{% endfor %}</ul></td>
+          <td class="num"><strong>{{ x.total|sol }}</strong>{% if x.descuento %}<span class="tenue producto__categoria">desc. {{ x.descuento|sol }}</span>{% endif %}</td>
+          <td class="num">{{ x.ganancia|sol }}</td>
+          <td>{{ "En línea" if x.canal == "EN_LINEA" else "Tienda (" ~ x.vendedor ~ ")" }}<span class="tenue producto__categoria">{{ x.detalle_pago or "Pago en caja" }}</span></td>
+          <td>{{ eliminar(x.venta_id) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {{ m.paginador(pag, "web.historial", {"ver": ver}, "ventas") }}
+  </div>
+  {% else %}<p class="vacio vacio--grande">Aún no hay ventas registradas.</p>{% endif %}
+
+{% elif ver == "compras" %}
+  <div class="panel panel--sin-relleno tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th scope="col">N°</th><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Proveedor</th><th scope="col" class="num">Cantidad</th><th scope="col" class="num">Costo c/u</th><th scope="col" class="num">Total</th><th scope="col">Registró</th><th scope="col"><span class="oculto">Acciones</span></th></tr></thead>
+      <tbody>
+        {% for x in pag.elementos %}
+        <tr><td>{{ x.compra_id }}</td><td class="tenue">{{ x.fecha|fecha }}</td><td>{{ x.producto }}</td><td>{{ x.proveedor }}</td><td class="num">{{ x.cantidad }}</td><td class="num">{{ x.costo_unitario|sol }}</td><td class="num"><strong>{{ x.total|sol }}</strong></td><td>{{ x.registrado_por }}</td><td>{{ eliminar(x.compra_id) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {{ m.paginador(pag, "web.historial", {"ver": ver}, "compras") }}
+  </div>
+
+{% elif ver == "trabajos" %}
+  {% if pag.elementos %}
+  <div class="panel panel--sin-relleno tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th scope="col">N°</th><th scope="col">Ingresó</th><th scope="col">Equipo</th><th scope="col">Cliente</th><th scope="col">Técnico</th><th scope="col">Trabajo realizado</th><th scope="col">Estado</th><th scope="col"><span class="oculto">Acciones</span></th></tr></thead>
+      <tbody>
+        {% for x in pag.elementos %}
+        <tr><td>{{ x.trabajo_id }}</td><td class="tenue">{{ x.fecha_ingreso|fecha }}</td><td>{{ x.equipo }}<span class="tenue producto__categoria">{{ x.falla_reportada }}</span></td><td>{{ x.cliente }}</td><td>{{ x.trabajador }}</td><td>{{ x.trabajo_realizado or "" }}</td><td>{{ m.estado(x.estado) }}</td><td>{{ eliminar(x.trabajo_id) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {{ m.paginador(pag, "web.historial", {"ver": ver}, "trabajos") }}
+  </div>
+  {% else %}<p class="vacio vacio--grande">Aún no se recibieron equipos en el taller.</p>{% endif %}
+
+{% else %}
+  <section class="cifras" aria-label="Informe de gestión">
+    <div class="cifra"><p class="cifra__valor">{{ datos.ingresos|soles }}</p><p class="cifra__nombre">Ingresos por ventas</p></div>
+    <div class="cifra"><p class="cifra__valor">{{ datos.costo_de_lo_vendido|soles }}</p><p class="cifra__nombre">Costo de lo vendido</p></div>
+    <div class="cifra"><p class="cifra__valor">{{ datos.ganancia_bruta|soles }}</p><p class="cifra__nombre">Ganancia bruta</p></div>
+    <div class="cifra"><p class="cifra__valor">{{ datos.descuentos_otorgados|soles }}</p><p class="cifra__nombre">Descuentos otorgados</p></div>
+  </section>
+  <div class="dos-columnas">
+    <section class="panel">
+      <h2>Movimientos</h2>
+      <dl class="ficha__datos">
+        <div><dt>Ventas registradas</dt><dd>{{ datos.ventas_registradas }}</dd></div>
+        <div><dt>Compras al proveedor</dt><dd>{{ datos.compras_registradas }}</dd></div>
+        <div><dt>Invertido en compras</dt><dd>{{ datos.invertido_en_compras|soles }}</dd></div>
+        <div><dt>Clientes registrados</dt><dd>{{ datos.clientes }}</dd></div>
+        <div><dt>Equipos en el taller</dt><dd>{{ datos.ordenes_servicio_abiertas }}</dd></div>
+      </dl>
+    </section>
+    <section class="panel">
+      <h2>Lo más vendido</h2>
+      {% if datos.mas_vendidos %}
+      <ol class="lista lista--numerada">{% for nombre, u in datos.mas_vendidos %}<li><span>{{ nombre }}</span><span class="tenue">{{ u }} u.</span></li>{% endfor %}</ol>
+      {% else %}<p class="vacio">Sin ventas todavía.</p>{% endif %}
+      <h3 class="subtitulo">Stock bajo</h3>
+      {% if datos.stock_bajo %}
+      <ul class="lista">{% for nombre, s in datos.stock_bajo %}<li><span>{{ nombre }}</span><span class="stock {{ 'stock--agotado' if s == 0 else 'stock--bajo' }}">{{ "Agotado" if s == 0 else s ~ " u." }}</span></li>{% endfor %}</ul>
+      {% else %}<p class="vacio">Todo el catálogo tiene stock suficiente.</p>{% endif %}
+    </section>
+  </div>
+{% endif %}
+{% endblock %}

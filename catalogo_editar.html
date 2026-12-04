@@ -1,0 +1,46 @@
+{# Editar los datos de un producto ya registrado y, si se registró por error, eliminarlo. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Editar {{ p.nombre }}{% endblock %}
+{% block contenido %}
+{% set d = previo if previo.nombre is defined else {"nombre": p.nombre, "categoria": p.categoria_id|string,
+   "marca": (p.marca_id|string) if p.marca_id else "", "gamer": p.gamer, "descripcion": p.descripcion, "proveedor": p.proveedor} %}
+<header class="cabecera">
+  <div>
+    <h1>Editar producto</h1>
+    <p class="cabecera__texto">{{ p.nombre }} · {{ p.stock }} en stock · precio {{ p.precio_centimos|soles }}. El precio se cambia en «Cambiar precio»; el costo y el stock salen de las compras y ventas.</p>
+  </div>
+  <div class="cabecera__acciones"><a class="boton boton--fantasma" href="{{ url_for('web.catalogo') }}">Volver al catálogo</a></div>
+</header>
+<form method="post" class="panel formulario" novalidate>
+  {{ m.csrf_campo() }}
+  {% include "_producto_campos.html" %}
+  <fieldset class="grupo">
+    <legend>Proveedor habitual</legend>
+    <div class="campo">
+      <label for="proveedor">Proveedor o fabricante</label>
+      <input id="proveedor" name="proveedor" maxlength="{{ ajustes.PROVEEDOR_LONGITUD[1] }}" value="{{ d.proveedor }}" required>
+      <p class="ayuda">A quién se le compra normalmente. Las compras pasadas conservan el proveedor que tuvieron.</p>
+      {{ m.reglas_campo("Proveedor") }}
+    </div>
+  </fieldset>
+  <div class="formulario__pie">
+    <a class="boton boton--fantasma" href="{{ url_for('web.catalogo') }}">Cancelar</a>
+    <button class="boton boton--primario" type="submit">Guardar cambios</button>
+  </div>
+</form>
+
+<section class="panel zona-peligro" aria-labelledby="titulo-eliminar">
+  <h2 id="titulo-eliminar">Eliminar producto</h2>
+  {% if vendidas %}
+  <p>No se puede eliminar: ya se vendieron {{ vendidas }} {{ "unidad" if vendidas == 1 else "unidades" }} y las boletas deben seguir mostrándolo. Si ya no lo vende, déjelo sin stock.</p>
+  {% else %}
+  <p>Solo para un producto registrado por error. También se borran sus compras al proveedor. No se puede deshacer.</p>
+  <form method="post" action="{{ url_for('web.catalogo_eliminar', pid=p.id) }}" class="fila-accion">
+    {{ m.csrf_campo() }}
+    <label class="casilla casilla--visible"><input type="checkbox" name="confirmo" value="1" required><span>Sí, eliminar este producto</span></label>
+    <button class="boton boton--peligro" type="submit">Eliminar producto</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

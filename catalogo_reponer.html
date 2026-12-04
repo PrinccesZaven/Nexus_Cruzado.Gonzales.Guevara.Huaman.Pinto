@@ -1,0 +1,42 @@
+{# Compra al proveedor de un producto existente, con cálculo en vivo del costo promedio. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Comprar {{ p.nombre }}{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Comprar más {{ p.nombre }}</h1>
+    <p class="cabecera__texto">Registra lo que llegó del proveedor. El stock sube y el costo se recalcula como promedio de todas las unidades.</p>
+  </div>
+  <div class="cabecera__acciones"><a class="boton boton--fantasma" href="{{ url_for('web.catalogo') }}">Volver al catálogo</a></div>
+</header>
+<div class="dos-columnas dos-columnas--formulario">
+  <form method="post" class="panel formulario" novalidate data-promedio data-stock="{{ p.stock }}" data-costo="{{ p.costo_centimos }}" data-precio="{{ p.precio_centimos }}">
+    {{ m.csrf_campo() }}
+    <fieldset class="grupo">
+      <legend>Compra</legend>
+      <div class="fila">
+        <div class="campo"><label for="cantidad">Unidades que llegaron</label><input id="cantidad" name="cantidad" inputmode="numeric" maxlength="3" value="{{ previo.cantidad }}" required autofocus></div>
+        <div class="campo"><label for="costo">Costo por unidad</label><div class="con-prefijo"><span class="prefijo">S/</span><input id="costo" name="costo" inputmode="decimal" maxlength="10" placeholder="1.00" value="{{ previo.costo }}" required></div><p class="ayuda">De {{ m.rango_soles(ajustes.MONTO_PRODUCTO) }}.</p></div>
+      </div>
+      <div class="campo"><label for="proveedor">Proveedor o fabricante</label><input id="proveedor" name="proveedor" maxlength="{{ ajustes.PROVEEDOR_LONGITUD[1] }}" value="{{ previo.proveedor }}" required></div>
+    </fieldset>
+    <p class="calculo" id="promedio" aria-live="polite" hidden></p>
+    <div class="formulario__pie">
+      <a class="boton boton--fantasma" href="{{ url_for('web.catalogo') }}">Cancelar</a>
+      <button class="boton boton--primario" type="submit">Registrar compra</button>
+    </div>
+  </form>
+  <aside class="panel ficha">
+    <h2>{{ p.nombre }}</h2>
+    <p class="tenue">{{ p.categoria }}</p>
+    <dl class="ficha__datos">
+      <div><dt>En stock</dt><dd>{{ p.stock }} unidades</dd></div>
+      <div><dt>Costo promedio</dt><dd>{{ p.costo_centimos|soles }}</dd></div>
+      <div><dt>Precio de venta</dt><dd>{{ p.precio_centimos|soles }}</dd></div>
+      <div><dt>Margen actual</dt><dd>{{ margen(p.costo_centimos, p.precio_centimos) if p.precio_centimos > p.costo_centimos else "Pérdida" }}</dd></div>
+      <div><dt>Margen mínimo</dt><dd>{{ p.margen_minimo_pb // 100 }} %</dd></div>
+    </dl>
+  </aside>
+</div>
+{% endblock %}

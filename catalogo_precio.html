@@ -1,0 +1,25 @@
+{# Cambio de precio de un producto con las sugerencias según su costo actual. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Precio de {{ p.nombre }}{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Precio de {{ p.nombre }}</h1>
+    <p class="cabecera__texto">Costo promedio actual: {{ p.costo_centimos|soles }}. Precio actual: {{ p.precio_centimos|soles }}{% if p.precio_antes_centimos %} (en oferta, antes {{ p.precio_antes_centimos|soles }}){% endif %}{% if estado == "ok" %}, con margen de {{ margen(p.costo_centimos, p.precio_centimos) }}{% endif %}.</p>
+  </div>
+  <div class="cabecera__acciones"><a class="boton boton--fantasma" href="{{ url_for('web.catalogo') }}">Volver al catálogo</a></div>
+</header>
+{% if estado == "perdida" %}<p class="mensaje mensaje--error">Con el precio actual se vende con pérdida. Elija un precio nuevo antes de seguir vendiendo.</p>
+{% elif estado == "bajo_minimo" %}<p class="mensaje mensaje--aviso">El precio actual deja menos del {{ p.margen_minimo_pb // 100 }} % de margen mínimo de la categoría.</p>{% endif %}
+<form method="post" class="panel formulario" novalidate>
+  {{ m.csrf_campo() }}
+  {% set elegido = "" %}
+  {% include "_precio_formulario.html" %}
+  <label class="casilla casilla--visible"><input type="checkbox" name="oferta" value="1" {% if p.precio_antes_centimos %}checked{% endif %}><span>Mostrar como oferta, con el precio actual ({{ (p.precio_antes_centimos or p.precio_centimos)|soles }}) tachado, como en «Ofertas Limitadas» de la tienda web. Solo si el precio nuevo es menor.</span></label>
+  <div class="formulario__pie">
+    <a class="boton boton--fantasma" href="{{ url_for('web.catalogo') }}">Cancelar</a>
+    <button class="boton boton--primario" type="submit">Guardar precio</button>
+  </div>
+</form>
+{% endblock %}
