@@ -1,0 +1,19 @@
+{# Tabla de compras del cliente con enlace a cada boleta. #}
+{% if compras %}
+<div class="panel panel--sin-relleno tabla-envoltura">
+  <table class="tabla">
+    <thead><tr><th scope="col">Boleta</th><th scope="col">Fecha</th><th scope="col" class="num">Unidades</th><th scope="col" class="num">Descuento</th><th scope="col" class="num">Total</th></tr></thead>
+    <tbody>
+      {% for c in compras %}
+      <tr>
+        <td><a class="enlace" href="{{ url_for('web.mis_compras_boleta', vid=c.id) }}">N° {{ "%06d"|format(c.id) }}</a></td>
+        <td class="tenue">{{ c.fecha|fecha }}</td>
+        <td class="num">{{ c.unidades }}</td>
+        <td class="num">{{ c.descuento_centimos|soles if c.descuento_centimos else "" }}</td>
+        <td class="num"><strong>{{ c.total_centimos|soles }}</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}<p class="vacio vacio--grande">Aún no tiene compras. Cuando compre en la tienda, su boleta aparecerá aquí.</p>{% endif %}

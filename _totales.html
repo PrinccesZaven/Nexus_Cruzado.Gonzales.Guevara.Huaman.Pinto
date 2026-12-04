@@ -1,0 +1,8 @@
+{# Totales de un carrito: subtotal, descuento, total e IGV incluido. Recibe "t" (ventas.calcular_totales). #}
+<dl class="totales">
+  <div><dt>Subtotal</dt><dd>{{ t.subtotal|soles }}</dd></div>
+  {% if t.descuento %}<div class="totales__descuento"><dt>Descuento {{ (t.porcentaje_descuento * 100)|int }} %</dt><dd>−{{ t.descuento|soles }}</dd></div>{% endif %}
+  <div class="totales__total"><dt>Total</dt><dd>{{ t.total|soles }}</dd></div>
+  <div class="totales__igv"><dt>IGV incluido (18 %)</dt><dd>{{ t.igv|soles }}</dd></div>
+</dl>
+{% if t.descuento_limitado %}<p class="ayuda">El descuento se limitó para no vender por debajo del costo.</p>{% endif %}

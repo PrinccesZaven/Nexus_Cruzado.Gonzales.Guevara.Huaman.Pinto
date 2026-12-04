@@ -1,0 +1,12 @@
+{# Todas las compras del cliente. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Mis compras{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Mis compras</h1><p class="cabecera__texto">{{ pag.total }} {{ "compra" if pag.total == 1 else "compras" }}. Abra una boleta para verla o imprimirla.</p></div>
+</header>
+{% set compras = pag.elementos %}
+{% include "_tabla_compras.html" %}
+{{ m.paginador(pag, "web.mis_compras", {}, "compras") }}
+{% endblock %}

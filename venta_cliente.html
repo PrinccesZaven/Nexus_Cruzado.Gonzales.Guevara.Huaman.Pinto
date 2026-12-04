@@ -1,0 +1,17 @@
+{# Primer paso de la venta: identificar o registrar al cliente. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Nueva venta{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Nueva venta</h1>
+    <p class="cabecera__texto">Primero, el cliente. Con su DNI o RUC la boleta sale a su nombre.</p>
+  </div>
+</header>
+<form method="post" action="{{ url_for('web.venta_cliente') }}" class="panel formulario formulario--angosto" data-buscar-cliente="{{ url_for('web.buscar_cliente') }}" novalidate>
+  {{ m.csrf_campo() }}
+  {{ m.campo_cliente() }}
+  <div class="formulario__pie"><button class="boton boton--primario" type="submit">Elegir productos</button></div>
+</form>
+{% endblock %}
