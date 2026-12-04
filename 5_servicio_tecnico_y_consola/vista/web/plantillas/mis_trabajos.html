@@ -1,0 +1,47 @@
+{# Trabajos del técnico: etiquetas con botones para empezar y completar. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Mis trabajos{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Mis trabajos</h1>
+    <p class="cabecera__texto">{% if abiertos %}Tiene {{ abiertos|length }} {{ "equipo asignado" if abiertos|length == 1 else "equipos asignados" }}. Inícielos al empezar y márquelos como completados al terminar.{% else %}No tiene equipos asignados por ahora.{% endif %}</p>
+  </div>
+</header>
+{% if abiertos %}
+<div class="etiquetas">
+  {% for o in abiertos %}
+  {% call m.etiqueta(o) %}
+    <p class="etiqueta__estado">{{ m.estado(o.estado) }}</p>
+    {% if o.estado == "PENDIENTE" %}
+    <form method="post" action="{{ url_for('web.mis_trabajos_iniciar', oid=o.id) }}">{{ m.csrf_campo() }}<button class="boton boton--chico" type="submit">Empezar reparación</button></form>
+    {% endif %}
+    <details class="completar" {% if previo.trabajo and previo.oid == o.id|string %}open{% endif %}>
+      <summary class="boton boton--primario boton--chico">Marcar como completado</summary>
+      <form method="post" action="{{ url_for('web.mis_trabajos_completar', oid=o.id) }}">
+        {{ m.csrf_campo() }}<input type="hidden" name="oid" value="{{ o.id }}">
+        <label for="trabajo-hecho-{{ o.id }}">¿Qué trabajo realizó?</label>
+        <textarea id="trabajo-hecho-{{ o.id }}" name="trabajo" rows="3" minlength="{{ ajustes.TRABAJO_LONGITUD[0] }}" maxlength="{{ ajustes.TRABAJO_LONGITUD[1] }}" placeholder="Ej. Cambio de pasta térmica y limpieza interna" required>{{ previo.trabajo if previo.oid == o.id|string }}</textarea>
+        <button class="boton boton--primario boton--chico" type="submit">Guardar como completado</button>
+      </form>
+    </details>
+  {% endcall %}
+  {% endfor %}
+</div>
+{% else %}
+<p class="vacio vacio--grande">Cuando el administrador le asigne un equipo, aparecerá aquí con su etiqueta.</p>
+{% endif %}
+<section class="seccion" aria-labelledby="titulo-hechos">
+  <div class="seccion__cabeza"><h2 id="titulo-hechos">Trabajos que completó</h2></div>
+  {% if pag.elementos %}
+  <div class="panel panel--sin-relleno tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th scope="col">N°</th><th scope="col">Equipo</th><th scope="col">Cliente</th><th scope="col">Trabajo realizado</th><th scope="col">Completado</th><th scope="col">Estado</th></tr></thead>
+      <tbody>{% for o in pag.elementos %}<tr><td>{{ o.id }}</td><td>{{ o.equipo }}</td><td>{{ o.cliente }}</td><td>{{ o.trabajo_realizado }}</td><td class="tenue">{{ o.completado_en|fecha }}</td><td>{{ m.estado(o.estado) }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {{ m.paginador(pag, "web.mis_trabajos", {}, "trabajos") }}
+  </div>
+  {% else %}<p class="vacio">Aún no ha completado trabajos.</p>{% endif %}
+</section>
+{% endblock %}

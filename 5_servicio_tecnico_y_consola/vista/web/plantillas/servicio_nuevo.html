@@ -1,0 +1,39 @@
+{# Recepción de un equipo para reparar. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Recibir equipo{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Recibir equipo</h1>
+    <p class="cabecera__texto">Registra el equipo que deja el cliente. Queda pendiente hasta que el técnico lo empiece.</p>
+  </div>
+  <div class="cabecera__acciones"><a class="boton boton--fantasma" href="{{ url_for('web.servicio') }}">Volver al taller</a></div>
+</header>
+<form method="post" class="panel formulario" data-buscar-cliente="{{ url_for('web.buscar_cliente') }}" novalidate>
+  {{ m.csrf_campo() }}
+  {{ m.campo_cliente() }}
+  <fieldset class="grupo">
+    <legend>Equipo</legend>
+    <div class="fila">
+      <div class="campo"><label for="equipo">Equipo, marca y modelo</label><input id="equipo" name="equipo" maxlength="{{ ajustes.EQUIPO_LONGITUD[1] }}" placeholder="Ej. Laptop HP 240 G8" value="{{ previo.equipo }}" required></div>
+      <div class="campo"><label for="costo">Costo estimado <span class="tenue">(opcional)</span></label><div class="con-prefijo"><span class="prefijo">S/</span><input id="costo" name="costo" inputmode="decimal" maxlength="10" placeholder="0.00" value="{{ previo.costo }}"></div><p class="ayuda">De {{ m.rango_soles(ajustes.MONTO_REPARACION) }}. Es un servicio, no un producto: puede quedar en 0 si aún no se sabe.</p></div>
+    </div>
+    <div class="campo"><label for="falla">Falla que reporta el cliente</label><textarea id="falla" name="falla" minlength="{{ ajustes.FALLA_LONGITUD[0] }}" maxlength="{{ ajustes.FALLA_LONGITUD[1] }}" rows="3" placeholder="Ej. No enciende después de una caída" required>{{ previo.falla }}</textarea></div>
+  </fieldset>
+  <fieldset class="grupo">
+    <legend>Técnico</legend>
+    <div class="campo campo--angosto">
+      <label for="tecnico">Asignar a</label>
+      <select id="tecnico" name="tecnico">
+        <option value="">Dejar sin asignar por ahora</option>
+        {% for t in trabajadores %}<option value="{{ t.id }}" {% if previo.tecnico == t.id|string %}selected{% endif %}>{{ t.nombre }} ({{ t.pendientes }} abiertos)</option>{% endfor %}
+      </select>
+    </div>
+  </fieldset>
+  <div class="formulario__pie">
+    <a class="boton boton--fantasma" href="{{ url_for('web.servicio') }}">Cancelar</a>
+    <button class="boton boton--primario" type="submit">Registrar equipo</button>
+  </div>
+</form>
+{% endblock %}

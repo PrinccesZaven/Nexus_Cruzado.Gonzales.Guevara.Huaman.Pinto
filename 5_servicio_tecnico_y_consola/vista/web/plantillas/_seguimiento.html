@@ -1,0 +1,21 @@
+{% import "_macros.html" as m with context %}
+{# Tarjeta de seguimiento de un equipo para el cliente: etiqueta con su número y línea de tiempo recursiva. #}
+<article class="seguimiento" aria-labelledby="equipo-{{ e.id }}">
+  <div class="seguimiento__cabeza">
+    <span class="seguimiento__numero">N° {{ e.id }}</span>
+    <div>
+      <h3 id="equipo-{{ e.id }}">{{ e.equipo }}</h3>
+      <p class="tenue">{{ e.falla_reportada }}</p>
+    </div>
+  </div>
+  {% if e.estado == "CANCELADO" %}
+  <p class="mensaje mensaje--aviso">Este trabajo fue cancelado. Consulte en la tienda.</p>
+  {% else %}
+  <ol class="linea-tiempo">{{ m.linea_tiempo(e.etapas) }}</ol>
+  {% endif %}
+  <dl class="seguimiento__datos">
+    <div><dt>Ingresó</dt><dd>{{ e.fecha_ingreso|fecha }}</dd></div>
+    {% if e.costo_estimado_centimos %}<div><dt>Costo estimado</dt><dd>{{ e.costo_estimado_centimos|soles }}</dd></div>{% endif %}
+    {% if e.trabajo_realizado %}<div class="seguimiento__hecho"><dt>Trabajo realizado</dt><dd>{{ e.trabajo_realizado }}</dd></div>{% endif %}
+  </dl>
+</article>
