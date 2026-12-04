@@ -1,0 +1,16 @@
+{# Cambio de la propia contraseña (cualquier rol). #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Mi contraseña{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Mi contraseña</h1><p class="cabecera__texto">Por seguridad, primero escriba la contraseña que usa ahora.</p></div>
+</header>
+<form method="post" class="panel formulario formulario--angosto" novalidate>
+  {{ m.csrf_campo() }}
+  {{ m.clave("clave_actual", "Contraseña actual", "clave_actual", autocompletar="current-password") }}
+  {{ m.clave("clave", "Contraseña nueva", "clave", m.ayuda_clave() ~ " Sin incluir su usuario ni su documento.") }}
+  {{ m.clave("clave2", "Repita la contraseña nueva", "clave2") }}
+  <div class="formulario__pie"><button class="boton boton--primario" type="submit">Cambiar contraseña</button></div>
+</form>
+{% endblock %}

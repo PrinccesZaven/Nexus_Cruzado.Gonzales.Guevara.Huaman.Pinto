@@ -1,0 +1,63 @@
+{# Plantilla base: estructura común (menú lateral según el rol, mensajes y diálogo de confirmación). Las demás la extienden. #}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}{% endblock %} | {{ empresa.nombre }}</title>
+<link rel="icon" href="{{ url_for('static', filename='img/' ~ (empresa.logo or 'logo.svg')) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/nexus.css') }}">
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body class="{% block clase %}{% endblock %}">
+{% import "_macros.html" as m with context %}
+{% include "_iconos.html" %}
+{% if sesion %}
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<div class="app">
+  <aside class="lateral">
+    <div class="lateral__cabeza">
+      <a class="marca" href="{{ url_for('web.inicio') }}">
+        {{ m.logo() }}
+        <span><strong>{{ empresa.nombre }}</strong><small>{{ empresa.eslogan }}</small></span>
+      </a>
+      <button type="button" class="lateral__boton" id="menu-boton" aria-expanded="false" aria-controls="navegacion">{{ m.icono("menu") }}<span>Menú</span></button>
+    </div>
+    <div class="lateral__cuerpo" id="navegacion">
+      <nav aria-label="Secciones">
+        <ul class="nav">
+          {% for texto, ruta, icono, _ in menu %}
+          {% set prefijo = ruta.partition(".")[2] %}
+          <li><a href="{{ url_for(ruta) }}" {% if actual.startswith(prefijo) %}aria-current="page"{% endif %}>{{ m.icono(icono) }}{{ texto }}{% if ruta == "web.mi_carrito" and unidades_carrito %}<span class="insignia" aria-label="{{ unidades_carrito }} unidades">{{ unidades_carrito }}</span>{% endif %}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+      <div class="usuario">
+        <p class="usuario__nombre">{{ sesion.nombre }}</p>
+        <p class="usuario__rol">{{ sesion.nombre_rol }}</p>
+        {% if sesion.puede("portal_cliente") %}<a class="usuario__enlace" href="{{ url_for('web.mi_perfil') }}" {% if actual == 'mi_perfil' %}aria-current="page"{% endif %}>{{ m.icono("perfil") }}Mi perfil</a>{% endif %}
+        <a class="usuario__enlace" href="{{ url_for('web.mi_clave') }}" {% if actual == 'mi_clave' %}aria-current="page"{% endif %}>{{ m.icono("candado") }}Mi contraseña</a>
+        <form method="post" action="{{ url_for('web.salir') }}">{{ m.csrf_campo() }}<button class="usuario__enlace" type="submit">{{ m.icono("salir") }}Cerrar sesión</button></form>
+        {{ m.externo(empresa.sitio_web, empresa.dominio, "usuario__enlace usuario__web") }}
+      </div>
+    </div>
+  </aside>
+  <main class="contenido" id="contenido" tabindex="-1">
+    {% include "_mensajes.html" %}
+    {% block contenido %}{% endblock %}
+  </main>
+</div>
+{% else %}
+{% block publico %}{% endblock %}
+{% endif %}
+<dialog class="dialogo" id="confirmar" aria-labelledby="confirmar-texto">
+  <form method="dialog">
+    <p id="confirmar-texto"></p>
+    <div class="dialogo__acciones">
+      <button class="boton boton--fantasma" value="no">Volver</button>
+      <button class="boton boton--primario" value="si" id="confirmar-boton">Confirmar</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

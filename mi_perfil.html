@@ -1,0 +1,30 @@
+{# Perfil del cliente: sus datos y el cambio de celular. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Mi perfil{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Mi perfil</h1><p class="cabecera__texto">Para corregir su nombre o documento, acérquese a la tienda.</p></div>
+</header>
+<div class="dos-columnas">
+  <section class="panel ficha">
+    <h2>{{ c.nombre }}</h2>
+    <dl class="ficha__datos">
+      <div><dt>{{ c.tipo_documento }}</dt><dd>{{ c.numero_documento }}</dd></div>
+      <div><dt>Celular</dt><dd>{{ c.telefono or "No registrado" }}</dd></div>
+      <div><dt>Cliente desde</dt><dd>{{ c.creado_en|fecha }}</dd></div>
+    </dl>
+    <p><a class="enlace" href="{{ url_for('web.mi_clave') }}">Cambiar mi contraseña</a></p>
+  </section>
+  <form method="post" class="panel formulario" novalidate>
+    <h2>Actualizar celular</h2>
+    {{ m.csrf_campo() }}
+    <div class="campo">
+      <label for="telefono">Celular nuevo</label>
+      <input id="telefono" name="telefono" inputmode="tel" pattern="9[0-9]{8}" maxlength="9" value="{{ previo.telefono }}" required>
+      <p class="ayuda">9 dígitos, empieza con 9, {{ m.ceros("celular") }}.</p>
+    </div>
+    <div class="formulario__pie"><button class="boton boton--primario" type="submit">Guardar celular</button></div>
+  </form>
+</div>
+{% endblock %}

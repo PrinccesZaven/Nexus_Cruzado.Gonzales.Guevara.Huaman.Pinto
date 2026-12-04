@@ -1,0 +1,10 @@
+{# Mensajes de éxito, error y aviso (flash) de la última acción. #}
+{% with mensajes = get_flashed_messages(with_categories=true) %}
+{% if mensajes %}
+<div class="mensajes">
+  {% for categoria, texto in mensajes %}
+  <p class="mensaje mensaje--{{ categoria }}" role="{{ 'alert' if categoria == 'error' else 'status' }}">{{ texto }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}

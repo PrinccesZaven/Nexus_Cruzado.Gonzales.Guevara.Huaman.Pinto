@@ -1,0 +1,19 @@
+{# Página de error con el código y un mensaje claro. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Error {{ codigo }}{% endblock %}
+{% block clase %}{% if not sesion %}pagina-suelta{% endif %}{% endblock %}
+{% macro cuerpo() %}
+<section class="error">
+  <div class="etiqueta etiqueta--grande">
+    <div class="etiqueta__talon"><span class="etiqueta__n">Error</span><span class="etiqueta__numero">{{ codigo }}</span></div>
+    <div class="etiqueta__cuerpo">
+      <h1 class="etiqueta__equipo">{{ mensaje }}</h1>
+      <p class="etiqueta__falla">Si el problema continúa, avise al administrador.</p>
+      <div class="etiqueta__acciones"><a class="boton boton--primario" href="{{ url_for('web.inicio') }}">Volver al inicio</a></div>
+    </div>
+  </div>
+</section>
+{% endmacro %}
+{% block contenido %}{{ cuerpo() }}{% endblock %}
+{% block publico %}{{ cuerpo() }}{% endblock %}
