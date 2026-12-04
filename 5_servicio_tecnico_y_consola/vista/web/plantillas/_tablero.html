@@ -1,0 +1,40 @@
+{# Tablero del taller: tres columnas de etiquetas por estado. Con «gestionar» muestra los botones del administrador. #}
+{% import "_macros.html" as m with context %}
+{% set columnas = (("PENDIENTE", "Por empezar"), ("EN_PROCESO", "En reparación"), ("COMPLETADO", "Listos para entregar")) %}
+<div class="tablero">
+  {% for estado, titulo in columnas %}
+  <div class="tablero__columna tablero__columna--{{ estado|lower }}">
+    <h3 class="tablero__titulo">{{ titulo }} <span class="contador">{{ tablero[estado]|length }}</span></h3>
+    {% for o in tablero[estado] %}
+      {% if gestionar is defined %}
+        {% call m.etiqueta(o) %}
+          {% if estado == "COMPLETADO" %}
+          <form method="post" action="{{ url_for('web.servicio_entregar', oid=o.id) }}" data-confirmar="¿Entregar el equipo del trabajo N° {{ o.id }} a {{ o.cliente }}?" data-boton="Entregar">
+            {{ m.csrf_campo() }}<input type="hidden" name="volver" value="web.servicio">
+            <button class="boton boton--primario boton--chico" type="submit">Entregar al cliente</button>
+          </form>
+          {% else %}
+          <form method="post" action="{{ url_for('web.servicio_asignar', oid=o.id) }}" class="asignar">
+            {{ m.csrf_campo() }}<input type="hidden" name="volver" value="web.servicio">
+            <label class="oculto" for="tecnico-{{ o.id }}">Técnico para el trabajo {{ o.id }}</label>
+            <select id="tecnico-{{ o.id }}" name="tecnico" required>
+              <option value="">{{ "Elegir técnico" if not o.tecnico else "Cambiar técnico" }}</option>
+              {% for t in trabajadores %}<option value="{{ t.id }}" {% if t.id == o.tecnico_id %}selected{% endif %}>{{ t.nombre }}</option>{% endfor %}
+            </select>
+            <button class="boton boton--chico" type="submit">Asignar</button>
+          </form>
+          <form method="post" action="{{ url_for('web.servicio_cancelar', oid=o.id) }}" data-confirmar="¿Cancelar el trabajo N° {{ o.id }}? Esta acción no se puede deshacer." data-boton="Cancelar trabajo">
+            {{ m.csrf_campo() }}<input type="hidden" name="volver" value="web.servicio">
+            <button class="boton boton--peligro boton--chico" type="submit">Cancelar</button>
+          </form>
+          {% endif %}
+        {% endcall %}
+      {% else %}
+        {{ m.etiqueta(o) }}
+      {% endif %}
+    {% else %}
+    <p class="tablero__vacio">{{ {"PENDIENTE": "No hay equipos esperando.", "EN_PROCESO": "Nadie está reparando ahora.", "COMPLETADO": "No hay equipos listos."}[estado] }}</p>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>

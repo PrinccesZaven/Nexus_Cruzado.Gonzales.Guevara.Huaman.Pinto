@@ -1,0 +1,32 @@
+{# Servicio técnico del administrador: tablero con acciones y trabajos cerrados. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Servicio técnico{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div>
+    <h1>Servicio técnico</h1>
+    <p class="cabecera__texto">Cada etiqueta es un equipo en el taller. Asigne un técnico, entregue los equipos listos o cancele un trabajo.</p>
+  </div>
+  <div class="cabecera__acciones"><a class="boton boton--primario" href="{{ url_for('web.servicio_nuevo') }}">{{ m.icono("mas") }}Recibir equipo</a></div>
+</header>
+{% if not trabajadores %}<p class="mensaje mensaje--aviso">No hay técnicos registrados. Añada uno en Trabajadores para poder asignar trabajos.</p>{% endif %}
+{% set gestionar = true %}
+{% include "_tablero.html" %}
+<section class="seccion" aria-labelledby="titulo-cerrados">
+  <div class="seccion__cabeza"><h2 id="titulo-cerrados">Entregados y cancelados</h2></div>
+  {% if pag.elementos %}
+  <div class="panel panel--sin-relleno tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th scope="col">N°</th><th scope="col">Equipo</th><th scope="col">Cliente</th><th scope="col">Técnico</th><th scope="col">Trabajo realizado</th><th scope="col">Estado</th></tr></thead>
+      <tbody>
+        {% for o in pag.elementos %}
+        <tr><td>{{ o.id }}</td><td>{{ o.equipo }}</td><td>{{ o.cliente }}</td><td>{{ o.tecnico or "Sin asignar" }}</td><td class="tenue">{{ o.trabajo_realizado or "" }}</td><td>{{ m.estado(o.estado) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {{ m.paginador(pag, "web.servicio", {}, "trabajos cerrados") }}
+  </div>
+  {% else %}<p class="vacio">Aquí aparecerán los equipos ya entregados o cancelados.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{# Todos los equipos que el cliente dejó en el taller, del más reciente al más antiguo. #}
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Mis equipos{% endblock %}
+{% block contenido %}
+<header class="cabecera">
+  <div><h1>Mis equipos</h1><p class="cabecera__texto">El avance de cada reparación se actualiza en cuanto el técnico lo registra.</p></div>
+</header>
+{% if pag.elementos %}
+<div class="seguimientos">{% for e in pag.elementos %}{% include "_seguimiento.html" %}{% endfor %}</div>
+<div class="paginador--suelto">{{ m.paginador(pag, "web.mis_equipos", {}, "equipos") }}</div>
+{% else %}<p class="vacio vacio--grande">Aún no ha dejado equipos para reparar.</p>{% endif %}
+{% endblock %}
